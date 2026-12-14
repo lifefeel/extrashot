@@ -66,6 +66,8 @@ open build/SteamPack.app
 
 > **요구사항:** Xcode Command Line Tools (`xcode-select --install`)
 
+`resources/AppIcon.svg` 나 `resources/AppIcon-small.svg` 를 고친 뒤 앱 아이콘을 다시 만들려면 `scripts/make-icon.sh` 를 실행하세요.
+
 ---
 
 ## 👁 사용법
@@ -152,8 +154,14 @@ steampack/
 │   ├── BootReset.swift        # 부팅 시 잠자기를 되돌리는 LaunchDaemon
 │   ├── KeychainHelper.swift   # Keychain Services 래퍼
 │   └── PasswordPrompt.swift   # 비밀번호 입력 다이얼로그
+├── resources/
+│   ├── AppIcon.svg            # 앱 아이콘 원본 (64px 이상)
+│   ├── AppIcon-small.svg      # 앱 아이콘 원본 (16·32px)
+│   └── AppIcon.icns           # scripts/make-icon.sh 로 생성
 ├── scripts/
 │   ├── build.sh               # 빌드 자동화 (swiftc)
+│   ├── make-icon.sh           # SVG 로 AppIcon.icns 생성
+│   ├── icon-mask.swift        # 아이콘 판 모양 자르기 (make-icon.sh 가 사용)
 │   └── create-dmg.sh          # DMG 패키징 (hdiutil)
 ├── AppInfo.plist              # 앱 번들 설정
 ├── capture.jpg                # 스크린샷
