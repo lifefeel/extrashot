@@ -47,13 +47,24 @@ class SleepToggle {
     }
 
     func toggle(password: String) -> ToggleResult {
-        let newValue = isDisableSleep ? "0" : "1"
+        setDisableSleep(!isDisableSleep, password: password)
+    }
 
-        // Run sudo directly and write the password to its stdin, so the password
-        // never appears in any process's arguments (visible to `ps`).
+    func setDisableSleep(_ disable: Bool, password: String) -> ToggleResult {
+        let result = SleepToggle.runSudo(["/usr/bin/pmset", "-a", "disablesleep", disable ? "1" : "0"],
+                                         password: password)
+        if case .success = result {
+            isDisableSleep = disable
+        }
+        return result
+    }
+
+    /// Runs a command as root. sudo reads the password from stdin, so it never
+    /// appears in any process's arguments (visible to `ps`).
+    static func runSudo(_ command: [String], password: String) -> ToggleResult {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/sudo")
-        process.arguments = ["-S", "-p", "", "/usr/bin/pmset", "-a", "disablesleep", newValue]
+        process.arguments = ["-S", "-p", ""] + command
 
         let stdinPipe = Pipe()
         let stderrPipe = Pipe()
@@ -70,19 +81,16 @@ class SleepToggle {
             return .failed(error.localizedDescription)
         }
 
+        if process.terminationStatus == 0 {
+            return .success
+        }
         let stderrData = stderrPipe.fileHandleForReading.readDataToEndOfFile()
         let stderrOutput = String(data: stderrData, encoding: .utf8) ?? ""
-
-        if process.terminationStatus != 0 {
-            if stderrOutput.lowercased().contains("incorrect password") ||
-               stderrOutput.lowercased().contains("sorry") {
-                return .wrongPassword
-            }
-            return .failed(stderrOutput)
+        if stderrOutput.lowercased().contains("incorrect password") ||
+           stderrOutput.lowercased().contains("sorry") {
+            return .wrongPassword
         }
-
-        isDisableSleep = !isDisableSleep
-        return .success
+        return .failed(stderrOutput)
     }
 
     /// Checks the password with `sudo -v` without running any command.

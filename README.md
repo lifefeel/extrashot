@@ -40,6 +40,7 @@ SteamPack is a **lightweight macOS menu bar utility** that toggles your Mac's sl
 - **Live countdown** — Remaining time displayed in the menu bar
 - **Start at Login** — Optional auto-start when you log in
 - **Secure password storage** — sudo password stored in macOS Keychain
+- **Never stuck awake** — Sleep is re-enabled on quit and at every boot, even after a crash or power loss
 - **Zero footprint** — No dock icon, no window, just a menu bar icon
 - **Universal Binary** — Runs natively on Apple Silicon and Intel
 - **No dependencies** — Pure AppKit, no third-party libraries
@@ -125,6 +126,20 @@ flowchart TB
     style System fill:#fce4ec,stroke:#E91E63,color:#880E4F
 ```
 
+### Sleep is always restored
+
+`disablesleep` is saved by macOS and survives quitting and restarting. So that a Mac never stays awake by accident, SteamPack:
+
+- **Re-enables sleep when you quit.** If that fails, it asks before quitting.
+- **Installs a boot-time reset** at `/Library/LaunchDaemons/com.steampack.reset-sleep.plist`, which runs `pmset -a disablesleep 0` at every startup. It covers crashes and power loss, even when SteamPack is not running. macOS may show a "Background Items Added" notice when it is installed.
+- **Warns at launch** if sleep was left disabled, and offers to re-enable it.
+
+To remove the boot-time reset after deleting the app:
+
+```bash
+sudo rm /Library/LaunchDaemons/com.steampack.reset-sleep.plist
+```
+
 ---
 
 ## 🏗 Architecture
@@ -134,6 +149,7 @@ steampack/
 ├── src/
 │   ├── AppMain.swift          # Entry point, NSStatusItem menu bar
 │   ├── SleepToggle.swift      # pmset execution & state detection
+│   ├── BootReset.swift        # LaunchDaemon that re-enables sleep at boot
 │   ├── KeychainHelper.swift   # Keychain Services wrapper
 │   └── PasswordPrompt.swift   # Secure password input dialog
 ├── scripts/

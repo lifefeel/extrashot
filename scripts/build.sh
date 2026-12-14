@@ -29,6 +29,7 @@ swiftc \
     -o "$APP_BUNDLE/Contents/MacOS/SteamPack-arm64" \
     "$PROJECT_ROOT/src/AppMain.swift" \
     "$PROJECT_ROOT/src/SleepToggle.swift" \
+    "$PROJECT_ROOT/src/BootReset.swift" \
     "$PROJECT_ROOT/src/KeychainHelper.swift" \
     "$PROJECT_ROOT/src/PasswordPrompt.swift"
 
@@ -41,6 +42,7 @@ swiftc \
     -o "$APP_BUNDLE/Contents/MacOS/SteamPack-x86_64" \
     "$PROJECT_ROOT/src/AppMain.swift" \
     "$PROJECT_ROOT/src/SleepToggle.swift" \
+    "$PROJECT_ROOT/src/BootReset.swift" \
     "$PROJECT_ROOT/src/KeychainHelper.swift" \
     "$PROJECT_ROOT/src/PasswordPrompt.swift" 2>/dev/null || true
 
