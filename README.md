@@ -40,6 +40,7 @@ SteamPack is a **lightweight macOS menu bar utility** that toggles your Mac's sl
 - **Live countdown** — Remaining time displayed in the menu bar
 - **Start at Login** — Optional auto-start when you log in
 - **Secure password storage** — sudo password stored in macOS Keychain
+- **Battery Guard** — Re-enables sleep when the battery runs low, the adapter is unplugged, or the Mac overheats
 - **Never stuck awake** — Sleep is re-enabled on quit and at every boot, even after a crash or power loss
 - **Zero footprint** — No dock icon, no window, just a menu bar icon
 - **Universal Binary** — Runs natively on Apple Silicon and Intel
@@ -128,6 +129,16 @@ flowchart TB
     style System fill:#fce4ec,stroke:#E91E63,color:#880E4F
 ```
 
+### Battery Guard
+
+While sleep is disabled, SteamPack re-enables it when:
+
+- **The battery is low** — on battery power at or below the level set under **Battery Guard** (Off / 10% / 20% / 30% or lower, default 20%). Not used while on the power adapter.
+- **The adapter is unplugged** — only if **Battery Guard → Only While Plugged In** is checked (off by default).
+- **The Mac overheats** — when macOS reports a serious thermal state. Always on.
+
+If the lid is closed, SteamPack also puts the Mac to sleep right away. If one of these already applies, **Disable Sleep** explains why instead of disabling sleep.
+
 ### Sleep is always restored
 
 `disablesleep` is saved by macOS and survives quitting and restarting. So that a Mac never stays awake by accident, SteamPack:
@@ -152,6 +163,7 @@ steampack/
 │   ├── AppMain.swift          # Entry point, NSStatusItem menu bar
 │   ├── SleepToggle.swift      # pmset execution & state detection
 │   ├── BootReset.swift        # LaunchDaemon that re-enables sleep at boot
+│   ├── PowerGuard.swift       # Battery, adapter and temperature guard
 │   ├── KeychainHelper.swift   # Keychain Services wrapper
 │   └── PasswordPrompt.swift   # Secure password input dialog
 ├── resources/

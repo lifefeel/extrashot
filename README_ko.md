@@ -40,6 +40,7 @@ SteamPack은 Mac의 잠자기 모드를 클릭 한 번으로 토글하는 **경�
 - **실시간 카운트다운** — 남은 시간이 메뉴바에 표시
 - **로그인 시 자동 실행** — 로그인 시 자동으로 시작하는 옵션
 - **안전한 비밀번호 저장** — sudo 비밀번호를 macOS Keychain에 저장
+- **배터리 지킴이** — 배터리 부족·어댑터 분리·과열 시 잠자기를 되돌림
 - **깨어 있는 채로 남지 않음** — 종료할 때와 부팅할 때마다 잠자기를 되돌림 (크래시·전원 꺼짐 포함)
 - **제로 풋프린트** — 도크 아이콘 없음, 창 없음, 메뉴바 아이콘만
 - **Universal Binary** — Apple Silicon과 Intel 네이티브 지원
@@ -128,6 +129,16 @@ flowchart TB
     style System fill:#fce4ec,stroke:#E91E63,color:#880E4F
 ```
 
+### 배터리 지킴이 (Battery Guard)
+
+잠자기를 꺼 둔 동안 다음 경우에는 SteamPack이 잠자기를 다시 켭니다:
+
+- **배터리가 부족할 때** — 배터리로 동작 중이고 잔량이 **Battery Guard**에서 고른 기준(끄기 / 10% / 20% / 30%, 기본 20%) 이하일 때. 어댑터에 연결되어 있으면 동작하지 않습니다.
+- **어댑터를 뽑았을 때** — **Battery Guard → Only While Plugged In**을 켠 경우에만 (기본은 꺼짐).
+- **맥이 과열될 때** — macOS가 심각한 과열 상태를 알릴 때. 항상 켜져 있습니다.
+
+덮개가 닫혀 있으면 바로 잠들게 합니다. 이미 위 조건에 해당하면 **Disable Sleep**을 눌러도 잠자기를 끄지 않고 이유를 알려줍니다.
+
 ### 잠자기는 항상 복구됩니다
 
 `disablesleep` 값은 macOS에 저장되어 앱을 종료하거나 재부팅해도 남습니다. 맥이 실수로 계속 깨어 있지 않도록 SteamPack은:
@@ -152,6 +163,7 @@ steampack/
 │   ├── AppMain.swift          # 앱 진입점, NSStatusItem 메뉴바
 │   ├── SleepToggle.swift      # pmset 실행 및 상태 감지
 │   ├── BootReset.swift        # 부팅 시 잠자기를 되돌리는 LaunchDaemon
+│   ├── PowerGuard.swift       # 배터리·어댑터·온도 지킴이
 │   ├── KeychainHelper.swift   # Keychain Services 래퍼
 │   └── PasswordPrompt.swift   # 비밀번호 입력 다이얼로그
 ├── resources/
