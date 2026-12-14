@@ -10,6 +10,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var toggleMenuItem: NSMenuItem!
     private var scheduledMenuItem: NSMenuItem!
     private var loginItemMenuItem: NSMenuItem!
+    private var batteryGuardItems: [NSMenuItem] = []
+    private var pluggedInMenuItem: NSMenuItem!
+
+    // Watches battery, power adapter and temperature while the app runs.
+    private var powerMonitor: PowerMonitor?
+    // Keeps App Nap from delaying power notifications and timers while sleep is disabled.
+    private var awakeActivity: NSObjectProtocol?
+    // Waiting on sudo/pmset and modal alerts keep the run loop running, so power events
+    // can arrive in the middle of a guard run. These keep one run at a time and one alert.
+    private var isEnforcing = false
+    private var needsRecheck = false
+    private var isCheckQueued = false
+    private var isGuardAlertShown = false
 
     // Scheduled sleep timer
     private var sleepTimer: Timer?
@@ -21,6 +34,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        PowerGuard.registerDefaults()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         setupMenu()
@@ -31,14 +45,76 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         ensureBootReset()
         offerToRestoreLeftoverSetting()
+
+        powerMonitor = PowerMonitor { [weak self] in self?.requestPowerGuardCheck() }
+        requestPowerGuardCheck()
     }
 
-    /// Covers logout and shutdown, which end the app without going through Quit.
-    /// No dialog can be shown here; if this fails, the boot-time reset still restores sleep.
-    func applicationWillTerminate(_ notification: Notification) {
+    /// Merges bursts of power events into one check, run outside menu tracking
+    /// so no alert opens while the status menu is open.
+    private func requestPowerGuardCheck() {
+        guard !isCheckQueued else { return }
+        isCheckQueued = true
+        RunLoop.main.perform(inModes: [.default, .modalPanel]) { [weak self] in
+            self?.isCheckQueued = false
+            self?.enforcePowerGuard()
+        }
+    }
+
+    /// Re-enables sleep when the battery is low, the adapter is unplugged (if the user
+    /// asked for that) or the Mac is overheating. With the lid closed and no external
+    /// display it also puts the Mac to sleep at once, since a closed Mac does not go to
+    /// sleep just because sleep is allowed again.
+    private func enforcePowerGuard() {
+        if isEnforcing {
+            needsRecheck = true
+            return
+        }
+        isEnforcing = true
+        let outcome = runPowerGuard()
+        isEnforcing = false
+        if needsRecheck {
+            needsRecheck = false
+            requestPowerGuardCheck()
+        }
+        updateMenu()
+
+        guard let (title, message) = outcome, !isGuardAlertShown else { return }
+        isGuardAlertShown = true
+        if title == nil {
+            showError(message)
+        } else {
+            showInfo(title: title!, message: message)
+        }
+        isGuardAlertShown = false
+    }
+
+    /// One guard pass without any alert. Returns the alert to show: a nil title means an error.
+    private func runPowerGuard() -> (String?, String)? {
         sleepToggle.refresh()
-        guard sleepToggle.isDisableSleep, let password = KeychainHelper.load() else { return }
-        _ = sleepToggle.setDisableSleep(false, password: password)
+        guard sleepToggle.isDisableSleep, let reason = PowerGuard.currentReason() else { return nil }
+        let lidClosed = PowerGuard.isLidClosed
+
+        // No password prompt while the lid is closed: nobody may be looking.
+        var restored = false
+        if let password = KeychainHelper.load(),
+           case .success = sleepToggle.setDisableSleep(false, password: password) {
+            restored = true
+        } else if !lidClosed {
+            restored = setSleepDisabled(false)  // asks for the password, reports its own errors
+            if !restored { return nil }
+        }
+        guard restored else {
+            return (nil, "\(reason.message)\n\nSteamPack could not re-enable sleep. Enable it from the menu, or your Mac may run until the battery is empty.")
+        }
+
+        cancelScheduledSleep()
+        if lidClosed && !PowerGuard.hasExternalDisplay {
+            PowerGuard.sleepNow()
+        }
+        // pmset sleepnow returns at once, so the alert usually opens just before sleep
+        // and is there on wake.
+        return ("Sleep re-enabled", "\(reason.message) Sleep was re-enabled to protect your Mac.")
     }
 
     /// Installs the boot-time reset (see BootReset) if it is missing or outdated.
@@ -53,7 +129,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// Sleep disabled at launch means no running SteamPack owns the setting:
     /// it was left behind by a crash, a forced quit, or another tool.
     private func offerToRestoreLeftoverSetting() {
-        guard sleepToggle.isDisableSleep else { return }
+        // If the power guard applies, it re-enables sleep right after launch and says why.
+        guard sleepToggle.isDisableSleep, PowerGuard.currentReason() == nil else { return }
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.messageText = "Sleep is still disabled"
@@ -73,6 +150,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @discardableResult
     private func setSleepDisabled(_ disable: Bool, reportErrors: Bool = true) -> Bool {
         if disable {
+            // The power guard would undo it at once, so explain instead.
+            if let reason = PowerGuard.currentReason() {
+                var message = "\(reason.message) Sleep stays enabled to protect your Mac."
+                if case .overheated = reason {} else {
+                    message += " You can change this under Battery Guard."
+                }
+                showInfo(title: "Sleep was not disabled", message: message)
+                return false
+            }
             ensureBootReset()
         }
         for attempt in 0..<2 {
@@ -83,6 +169,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
             switch sleepToggle.setDisableSleep(disable, password: password) {
             case .success:
+                if disable {
+                    // A power event during the sudo call may have been missed: check once more.
+                    requestPowerGuardCheck()
+                }
                 return true
             case .wrongPassword:
                 KeychainHelper.delete()
@@ -137,6 +227,24 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         scheduledMenuItem.submenu = scheduledSubmenu
         menu.addItem(scheduledMenuItem)
 
+        // Battery Guard submenu
+        let guardMenuItem = NSMenuItem(title: "Battery Guard", action: nil, keyEquivalent: "")
+        let guardSubmenu = NSMenu()
+        for threshold in [0] + PowerGuard.thresholdOptions {
+            let title = threshold == 0 ? "Off" : "At \(threshold)% or Lower"
+            let item = NSMenuItem(title: title, action: #selector(setBatteryThreshold(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = threshold
+            guardSubmenu.addItem(item)
+            batteryGuardItems.append(item)
+        }
+        guardSubmenu.addItem(NSMenuItem.separator())
+        pluggedInMenuItem = NSMenuItem(title: "Only While Plugged In", action: #selector(toggleOnlyWhilePluggedIn), keyEquivalent: "")
+        pluggedInMenuItem.target = self
+        guardSubmenu.addItem(pluggedInMenuItem)
+        guardMenuItem.submenu = guardSubmenu
+        menu.addItem(guardMenuItem)
+
         menu.addItem(NSMenuItem.separator())
 
         loginItemMenuItem = NSMenuItem(title: loginItemText(), action: #selector(toggleLoginItem), keyEquivalent: "")
@@ -188,7 +296,35 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusMenuItem.title = statusText()
         toggleMenuItem.title = toggleText()
         loginItemMenuItem.title = loginItemText()
+        for item in batteryGuardItems {
+            item.state = item.tag == PowerGuard.batteryThreshold ? .on : .off
+        }
+        pluggedInMenuItem.state = PowerGuard.onlyWhilePluggedIn ? .on : .off
+        updateAwakeActivity()
         updateIcon()
+    }
+
+    private func updateAwakeActivity() {
+        if sleepToggle.isDisableSleep && awakeActivity == nil {
+            awakeActivity = ProcessInfo.processInfo.beginActivity(
+                options: .userInitiatedAllowingIdleSystemSleep,
+                reason: "Watching battery and temperature while sleep is disabled")
+        } else if !sleepToggle.isDisableSleep, let activity = awakeActivity {
+            ProcessInfo.processInfo.endActivity(activity)
+            awakeActivity = nil
+        }
+    }
+
+    @objc private func setBatteryThreshold(_ sender: NSMenuItem) {
+        PowerGuard.batteryThreshold = sender.tag
+        updateMenu()
+        requestPowerGuardCheck()
+    }
+
+    @objc private func toggleOnlyWhilePluggedIn() {
+        PowerGuard.onlyWhilePluggedIn.toggle()
+        updateMenu()
+        requestPowerGuardCheck()
     }
 
     private func statusText() -> String {
@@ -360,6 +496,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         return false
+    }
+
+    private func showInfo(title: String, message: String) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
     }
 
     private func showError(_ message: String) {

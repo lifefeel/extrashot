@@ -1,0 +1,156 @@
+import Foundation
+import IOKit
+import IOKit.ps
+import CoreGraphics
+
+/// Decides when sleep must be re-enabled for safety while it is disabled:
+/// low battery, power adapter unplugged (if the user asked for that), or overheating.
+enum PowerGuard {
+    struct PowerStatus {
+        let onBattery: Bool
+        /// Internal battery charge in percent, nil on Macs without a battery.
+        let batteryPercent: Int?
+    }
+
+    enum Reason {
+        case lowBattery(percent: Int, threshold: Int)
+        case unplugged
+        case overheated
+
+        var message: String {
+            switch self {
+            case .lowBattery(let percent, let threshold):
+                return "The battery is at \(percent)%, at or below the Battery Guard level (\(threshold)%)."
+            case .unplugged:
+                return "The power adapter is disconnected, and \u{201C}Only While Plugged In\u{201D} is on."
+            case .overheated:
+                return "Your Mac is getting too hot."
+            }
+        }
+    }
+
+    static let thresholdOptions = [10, 20, 30]
+
+    /// Battery Guard level in percent; 0 means off.
+    static var batteryThreshold: Int {
+        get { UserDefaults.standard.integer(forKey: "batteryGuardThreshold") }
+        set { UserDefaults.standard.set(newValue, forKey: "batteryGuardThreshold") }
+    }
+
+    static var onlyWhilePluggedIn: Bool {
+        get { UserDefaults.standard.bool(forKey: "onlyWhilePluggedIn") }
+        set { UserDefaults.standard.set(newValue, forKey: "onlyWhilePluggedIn") }
+    }
+
+    static func registerDefaults() {
+        UserDefaults.standard.register(defaults: ["batteryGuardThreshold": 20, "onlyWhilePluggedIn": false])
+    }
+
+    /// Why sleep must not stay disabled right now, or nil if it may.
+    static func reasonToRestore(status: PowerStatus, threshold: Int, onlyWhilePluggedIn: Bool,
+                                thermalState: ProcessInfo.ThermalState) -> Reason? {
+        if thermalState == .serious || thermalState == .critical {
+            return .overheated
+        }
+        guard status.onBattery else { return nil }
+        if onlyWhilePluggedIn {
+            return .unplugged
+        }
+        if threshold > 0, let percent = status.batteryPercent, percent <= threshold {
+            return .lowBattery(percent: percent, threshold: threshold)
+        }
+        return nil
+    }
+
+    static func currentReason() -> Reason? {
+        reasonToRestore(status: currentStatus(), threshold: batteryThreshold,
+                        onlyWhilePluggedIn: onlyWhilePluggedIn,
+                        thermalState: ProcessInfo.processInfo.thermalState)
+    }
+
+    static func currentStatus() -> PowerStatus {
+        guard let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else {
+            return PowerStatus(onBattery: false, batteryPercent: nil)
+        }
+        let providing = IOPSGetProvidingPowerSourceType(snapshot)?.takeUnretainedValue() as String?
+        let onBattery = providing == kIOPSBatteryPowerValue
+
+        var percent: Int?
+        let sources = IOPSCopyPowerSourcesList(snapshot)?.takeRetainedValue() as? [CFTypeRef] ?? []
+        for source in sources {
+            guard let info = IOPSGetPowerSourceDescription(snapshot, source)?.takeUnretainedValue()
+                    as? [String: Any],
+                  info[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+                  let current = info[kIOPSCurrentCapacityKey] as? Int,
+                  let max = info[kIOPSMaxCapacityKey] as? Int, max > 0 else { continue }
+            percent = current * 100 / max
+        }
+        return PowerStatus(onBattery: onBattery, batteryPercent: percent)
+    }
+
+    /// True when a laptop's lid is closed.
+    static var isLidClosed: Bool {
+        let rootDomain = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard rootDomain != 0 else { return false }
+        defer { IOObjectRelease(rootDomain) }
+        let value = IORegistryEntryCreateCFProperty(rootDomain, "AppleClamshellState" as CFString,
+                                                    kCFAllocatorDefault, 0)?.takeRetainedValue()
+        return (value as? Bool) ?? false
+    }
+
+    /// True when a display other than the built-in one is active, as when a closed
+    /// MacBook drives an external monitor. Forcing sleep then would interrupt the user.
+    static var hasExternalDisplay: Bool {
+        var count: UInt32 = 0
+        guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return false }
+        var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
+        guard CGGetActiveDisplayList(count, &displays, &count) == .success else { return false }
+        return displays.prefix(Int(count)).contains { CGDisplayIsBuiltin($0) == 0 }
+    }
+
+    /// Puts the Mac to sleep. Needed when the lid is already closed: re-enabling sleep
+    /// alone does not make a closed Mac go to sleep at once.
+    static func sleepNow() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        process.arguments = ["sleepnow"]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try? process.run()
+    }
+}
+
+/// Calls `onChange` when the power source, battery level or thermal state changes.
+final class PowerMonitor {
+    private let onChange: () -> Void
+    private var runLoopSource: CFRunLoopSource?
+    private var thermalObserver: NSObjectProtocol?
+
+    init(onChange: @escaping () -> Void) {
+        self.onChange = onChange
+
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        if let source = IOPSNotificationCreateRunLoopSource({ context in
+            guard let context else { return }
+            Unmanaged<PowerMonitor>.fromOpaque(context).takeUnretainedValue().onChange()
+        }, context)?.takeRetainedValue() {
+            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+            runLoopSource = source
+        }
+
+        thermalObserver = NotificationCenter.default.addObserver(
+            forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.onChange()
+        }
+    }
+
+    deinit {
+        if let runLoopSource {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
+        }
+        if let thermalObserver {
+            NotificationCenter.default.removeObserver(thermalObserver)
+        }
+    }
+}
