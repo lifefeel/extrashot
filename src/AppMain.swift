@@ -16,6 +16,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var timerEndDate: Date?
     private var countdownTimer: Timer?
 
+    // Show the boot-reset install error once per launch, not on every attempt.
+    private var didReportBootResetFailure = false
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
 
@@ -26,6 +29,76 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if KeychainHelper.load() == nil {
             promptPassword()
         }
+        ensureBootReset()
+        offerToRestoreLeftoverSetting()
+    }
+
+    /// Covers logout and shutdown, which end the app without going through Quit.
+    /// No dialog can be shown here; if this fails, the boot-time reset still restores sleep.
+    func applicationWillTerminate(_ notification: Notification) {
+        sleepToggle.refresh()
+        guard sleepToggle.isDisableSleep, let password = KeychainHelper.load() else { return }
+        _ = sleepToggle.setDisableSleep(false, password: password)
+    }
+
+    /// Installs the boot-time reset (see BootReset) if it is missing or outdated.
+    private func ensureBootReset() {
+        guard !BootReset.isInstalled, let password = KeychainHelper.load() else { return }
+        if case .failed(let error) = BootReset.install(password: password), !didReportBootResetFailure {
+            didReportBootResetFailure = true
+            showError("Could not install the boot-time sleep reset. If your Mac shuts down while sleep is disabled, it will stay awake after restarting.\n\n\(error)")
+        }
+    }
+
+    /// Sleep disabled at launch means no running SteamPack owns the setting:
+    /// it was left behind by a crash, a forced quit, or another tool.
+    private func offerToRestoreLeftoverSetting() {
+        guard sleepToggle.isDisableSleep else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "Sleep is still disabled"
+        alert.informativeText = "System sleep was left disabled, by SteamPack (if it did not quit normally) or by another tool. Your Mac will not sleep, even with the lid closed."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Enable Sleep")
+        alert.addButton(withTitle: "Keep Disabled")
+        if alert.runModal() == .alertFirstButtonReturn {
+            setSleepDisabled(false)
+        }
+        updateMenu()
+    }
+
+    /// Changes disablesleep with the Keychain password, asking for the password once
+    /// if it is missing or wrong. Returns true on success. On failure it shows an error,
+    /// unless reportErrors is false because the caller reports the failure itself.
+    @discardableResult
+    private func setSleepDisabled(_ disable: Bool, reportErrors: Bool = true) -> Bool {
+        if disable {
+            ensureBootReset()
+        }
+        for attempt in 0..<2 {
+            let canRetry = attempt == 0
+            guard let password = KeychainHelper.load() else {
+                if canRetry && promptPassword() { continue }
+                return false
+            }
+            switch sleepToggle.setDisableSleep(disable, password: password) {
+            case .success:
+                return true
+            case .wrongPassword:
+                KeychainHelper.delete()
+                if canRetry && promptPassword(message: "Incorrect password. Please try again.") { continue }
+                if !canRetry && reportErrors {
+                    showError("Incorrect password. Sleep setting was not changed.")
+                }
+                return false
+            case .failed(let message):
+                if reportErrors {
+                    showError("pmset failed: \(message)")
+                }
+                return false
+            }
+        }
+        return false
     }
 
     private func setupMenu() {
@@ -163,32 +236,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func scheduleSleep(_ sender: NSMenuItem) {
-        startScheduledSleep(seconds: TimeInterval(sender.tag), retry: true)
-    }
+        let seconds = TimeInterval(sender.tag)
 
-    private func startScheduledSleep(seconds: TimeInterval, retry: Bool) {
         // If sleep is currently enabled, disable it first
-        if !sleepToggle.isDisableSleep {
-            guard let password = KeychainHelper.load() else {
-                if promptPassword() && retry {
-                    startScheduledSleep(seconds: seconds, retry: false)
-                }
-                return
-            }
-            let result = sleepToggle.toggle(password: password)
-            switch result {
-            case .success:
-                break
-            case .wrongPassword:
-                KeychainHelper.delete()
-                if promptPassword(message: "Incorrect password. Please try again.") && retry {
-                    startScheduledSleep(seconds: seconds, retry: false)
-                }
-                return
-            case .failed(let message):
-                showError("pmset failed: \(message)")
-                return
-            }
+        if !sleepToggle.isDisableSleep && !setSleepDisabled(true) {
+            return
         }
 
         // Cancel any existing timer
@@ -257,30 +309,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func toggleSleep() {
-        performToggle(retry: true)
-    }
-
-    private func performToggle(retry: Bool) {
-        guard let password = KeychainHelper.load() else {
-            if promptPassword() && retry {
-                performToggle(retry: false)
-            }
-            return
-        }
-
-        let result = sleepToggle.toggle(password: password)
-        switch result {
-        case .success:
-            // Cancel any scheduled timer on manual toggle
+        if setSleepDisabled(!sleepToggle.isDisableSleep) {
+            // Cancel any scheduled timer on manual toggle (also refreshes the menu)
             cancelScheduledSleep()
-            updateMenu()
-        case .wrongPassword:
-            KeychainHelper.delete()
-            if promptPassword(message: "Incorrect password. Please try again.") && retry {
-                performToggle(retry: false)
-            }
-        case .failed(let message):
-            showError("pmset failed: \(message)")
         }
     }
 
@@ -288,7 +319,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         promptPassword(message: "Enter new sudo password")
     }
 
+    /// disablesleep outlives the app, so quitting re-enables sleep first.
     @objc private func quitApp() {
+        sleepToggle.refresh()
+        if sleepToggle.isDisableSleep && !setSleepDisabled(false, reportErrors: false) {
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.messageText = "Sleep could not be re-enabled"
+            alert.informativeText = "If you quit now, your Mac will not sleep, even with the lid closed."
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: "Quit Anyway")
+            guard alert.runModal() == .alertSecondButtonReturn else {
+                updateMenu()
+                return
+            }
+        }
         NSApp.terminate(nil)
     }
 
@@ -304,6 +350,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             switch sleepToggle.verifyPassword(pw) {
             case .success:
                 KeychainHelper.save(password: pw)
+                ensureBootReset()
                 return true
             case .wrongPassword:
                 message = "Incorrect password. Please try again."
