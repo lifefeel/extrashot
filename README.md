@@ -225,6 +225,8 @@ steampack/
 
 MIT License — see [LICENSE](LICENSE) for details.
 
+SteamPack started as a fork of [tykimos/steampack](https://github.com/tykimos/steampack) and is now developed separately.
+
 <div align="center">
 
 *Built with ❤️ and [Claude Code](https://claude.ai/code)*

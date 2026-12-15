@@ -225,6 +225,8 @@ steampack/
 
 MIT License — 자세한 내용은 [LICENSE](LICENSE)를 참조하세요.
 
+SteamPack은 [tykimos/steampack](https://github.com/tykimos/steampack)의 포크로 시작했고, 지금은 따로 개발하고 있습니다.
+
 <div align="center">
 
 *Built with ❤️ and [Claude Code](https://claude.ai/code)*
