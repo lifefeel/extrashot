@@ -32,7 +32,7 @@ SteamPack is a **lightweight macOS menu bar utility** that keeps your Mac awake 
 - **Keep Awake** — no idle sleep while the lid is open, like `caffeinate -di`. No password needed, and macOS releases it automatically when the app quits.
 - **Keep Awake With Lid Closed** — no sleep at all, even with the lid closed. Runs `sudo pmset -a disablesleep 1` under the hood — no more typing long terminal commands.
 
-> **Why "SteamPack"?** — Like a steam-powered jetpack that keeps you flying, SteamPack keeps your Mac running without ever touching down to sleep.
+> **Why "SteamPack"?** — Like steam rising from a hot cup of coffee, SteamPack keeps your Mac up and running instead of drifting off to sleep. The more steam on the cup, the more awake your Mac.
 
 ---
 
@@ -64,7 +64,7 @@ SteamPack is a **lightweight macOS menu bar utility** that keeps your Mac awake 
 ### Build from Source
 
 ```bash
-git clone https://github.com/tykimos/steampack.git
+git clone https://github.com/lifefeel/steampack.git
 cd steampack
 bash scripts/build.sh
 open build/SteamPack.app
@@ -76,7 +76,7 @@ To regenerate the app icon after editing `resources/AppIcon.svg` or `resources/A
 
 ---
 
-## 👁 Usage
+## ☕ Usage
 
 | Step | Action |
 |------|--------|
@@ -105,16 +105,17 @@ The icon is the app icon's cup: the more steam, the more awake.
 
 ## ⚙️ How It Works
 
-**Keep Awake** holds a `PreventUserIdleDisplaySleep` power assertion (the same one `caffeinate -di` uses). **Keep Awake With Lid Closed** executes `sudo pmset -a disablesleep 1` (and `0` to undo) using the password stored in your macOS Keychain.
+**Keep Awake** holds `PreventUserIdleDisplaySleep` and `PreventUserIdleSystemSleep` power assertions (the same ones `caffeinate -di` uses). **Keep Awake With Lid Closed** executes `sudo pmset -a disablesleep 1` (and `0` to undo) using the password stored in your macOS Keychain.
 
 ```mermaid
 flowchart TB
     subgraph MenuBar["macOS Menu Bar"]
-        ICON["👁 SteamPack Icon"]
+        ICON["☕ SteamPack Icon"]
     end
 
     subgraph Menu["Drop-down Menu"]
         STATUS["Sleep Enabled / Awake / Awake · Lid Closed"]
+        TURNOFF["Turn Off (while awake)"]
         AWAKE["Keep Awake ⌘K"]
         TOGGLE["Keep Awake With Lid Closed ⌘T"]
         SCHEDULE["Keep Awake For ▸"]
@@ -130,11 +131,13 @@ flowchart TB
 
     subgraph System["macOS System"]
         PMSET["sudo pmset -a disablesleep 1/0"]
-        ASSERT["Power assertion\n(PreventUserIdleDisplaySleep)"]
+        ASSERT["Power assertions\n(PreventUserIdleDisplaySleep,\nPreventUserIdleSystemSleep)"]
     end
 
     ICON -->|Click| Menu
     AWAKE --> ASSERT
+    TURNOFF -->|release| ASSERT
+    TURNOFF -->|"re-enable sleep"| KEYCHAIN
     TOGGLE --> KEYCHAIN
     KEYCHAIN -->|"stdin pipe"| PMSET
     PMSET -->|"State changed"| STATUS
@@ -202,6 +205,7 @@ steampack/
 │   └── create-dmg.sh          # DMG packaging (hdiutil)
 ├── AppInfo.plist              # App bundle configuration
 ├── capture.jpg                # Screenshot
+├── timer.jpg                  # Screenshot of Keep Awake For
 ├── README.md                  # English
 └── README_ko.md               # 한국어
 ```

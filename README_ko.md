@@ -32,7 +32,7 @@ SteamPack은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 - **Keep Awake** — 덮개가 열린 동안 잠들지 않습니다 (`caffeinate -di`와 같은 방식). 비밀번호가 필요 없고, 앱이 꺼지면 macOS가 자동으로 해제합니다.
 - **Keep Awake With Lid Closed** — 덮개를 닫아도 잠들지 않습니다. 내부적으로 `sudo pmset -a disablesleep 1`을 실행합니다. 더 이상 터미널에서 긴 명령어를 입력할 필요가 없습니다.
 
-> **왜 "SteamPack"?** — 증기 제트팩처럼 계속 날게 해주듯, SteamPack은 Mac이 잠들지 않고 계속 달리게 합니다.
+> **왜 "SteamPack"?** — 뜨거운 커피에서 김이 피어오르듯, SteamPack은 Mac이 잠들지 않고 깨어 있게 합니다. 컵에 김이 많을수록 더 깨어 있다는 뜻입니다.
 
 ---
 
@@ -64,7 +64,7 @@ SteamPack은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 ### 소스에서 빌드
 
 ```bash
-git clone https://github.com/tykimos/steampack.git
+git clone https://github.com/lifefeel/steampack.git
 cd steampack
 bash scripts/build.sh
 open build/SteamPack.app
@@ -76,7 +76,7 @@ open build/SteamPack.app
 
 ---
 
-## 👁 사용법
+## ☕ 사용법
 
 | 단계 | 동작 |
 |------|------|
@@ -105,16 +105,17 @@ open build/SteamPack.app
 
 ## ⚙️ 동작 원리
 
-**Keep Awake**는 `PreventUserIdleDisplaySleep` 전원 assertion(`caffeinate -di`와 같은 것)을 잡습니다. **Keep Awake With Lid Closed**는 macOS Keychain에 저장된 비밀번호로 `sudo pmset -a disablesleep 1` (차단) 또는 `0` (허용) 명령어를 실행합니다.
+**Keep Awake**는 `PreventUserIdleDisplaySleep`, `PreventUserIdleSystemSleep` 전원 assertion(`caffeinate -di`와 같은 것)을 잡습니다. **Keep Awake With Lid Closed**는 macOS Keychain에 저장된 비밀번호로 `sudo pmset -a disablesleep 1` (차단) 또는 `0` (허용) 명령어를 실행합니다.
 
 ```mermaid
 flowchart TB
     subgraph MenuBar["macOS 메뉴바"]
-        ICON["👁 SteamPack 아이콘"]
+        ICON["☕ SteamPack 아이콘"]
     end
 
     subgraph Menu["드롭다운 메뉴"]
         STATUS["Sleep Enabled / Awake / Awake · Lid Closed"]
+        TURNOFF["Turn Off (깨어 있을 때만)"]
         AWAKE["Keep Awake ⌘K"]
         TOGGLE["Keep Awake With Lid Closed ⌘T"]
         SCHEDULE["Keep Awake For ▸"]
@@ -130,11 +131,13 @@ flowchart TB
 
     subgraph System["macOS 시스템"]
         PMSET["sudo pmset -a disablesleep 1/0"]
-        ASSERT["전원 assertion\n(PreventUserIdleDisplaySleep)"]
+        ASSERT["전원 assertion\n(PreventUserIdleDisplaySleep,\nPreventUserIdleSystemSleep)"]
     end
 
     ICON -->|클릭| Menu
     AWAKE --> ASSERT
+    TURNOFF -->|해제| ASSERT
+    TURNOFF -->|"잠자기 다시 켜기"| KEYCHAIN
     TOGGLE --> KEYCHAIN
     KEYCHAIN -->|"stdin 파이프"| PMSET
     PMSET -->|"상태 변경"| STATUS
@@ -202,6 +205,7 @@ steampack/
 │   └── create-dmg.sh          # DMG 패키징 (hdiutil)
 ├── AppInfo.plist              # 앱 번들 설정
 ├── capture.jpg                # 스크린샷
+├── timer.jpg                  # Keep Awake For 스크린샷
 ├── README.md                  # English
 └── README_ko.md               # 한국어
 ```
