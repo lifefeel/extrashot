@@ -57,6 +57,16 @@ ExtraShot은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 
 ## 🚀 시작하기
 
+### Homebrew
+
+v1.10.0부터 [lifefeel 전용 Tap](https://github.com/lifefeel/homebrew-tap)에서 설치할 수 있습니다. DMG로 이미 설치했다면 ExtraShot을 종료하고 기존 앱을 응용 프로그램 폴더 밖으로 옮긴 뒤 전환하세요.
+
+```bash
+brew install --cask lifefeel/tap/extrashot
+```
+
+업데이트하려면 앱을 종료하고 `brew update`와 `brew upgrade --cask lifefeel/tap/extrashot`을 차례로 실행하세요. 삭제 전에는 [Recovery & Privacy](#recovery--privacy) 절차를 마치고 앱을 종료한 뒤 `brew uninstall --cask lifefeel/tap/extrashot`을 실행하세요. 아래의 첫 실행 경고는 Homebrew로 설치할 때도 적용됩니다.
+
 ### DMG 다운로드
 
 1. [Releases](../../releases)에서 `ExtraShot.dmg` 다운로드
@@ -222,6 +232,10 @@ sudo rm /Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist
 ```
 
 ---
+
+### 릴리스 빌드
+
+macOS CI는 PR과 main 푸시마다 테스트를 실행하고 두 아키텍처와 패키징 결과를 확인합니다. 서명한 DMG를 먼저 게시한 뒤 [lifefeel/homebrew-tap](https://github.com/lifefeel/homebrew-tap) 저장소의 `Casks/extrashot.rb`에 게시한 파일의 버전과 SHA-256을 반영하세요. Tap의 CI에서 설치와 삭제를 검증합니다.
 
 ## 🏗 아키텍처
 
