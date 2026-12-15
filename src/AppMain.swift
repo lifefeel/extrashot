@@ -474,16 +474,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func updateIcon() {
-        let name: String
-        switch level {
-        case .off: name = "cup.and.saucer"
-        case .awake: name = "cup.and.saucer.fill"
-        case .lidClosed: name = "cup.and.heat.waves.fill"
-        }
-        if let image = NSImage(systemSymbolName: name, accessibilityDescription: "Sleep Toggle") {
-            image.isTemplate = true
-            statusItem.button?.image = image
-        }
+        statusItem.button?.image = MenuBarIcon.image(for: level)
 
         // Show countdown next to icon
         if let endDate = timerEndDate {

@@ -90,11 +90,13 @@ In the menu, **Keep Awake** (`⌘K`) and **Keep Awake With Lid Closed** (`⌘T`)
 
 ### Menu Bar Icons
 
+The icon is the app icon's cup: the more steam, the more awake.
+
 | Icon | State | Meaning |
 |------|-------|---------|
-| `cup.and.saucer` | Off | Mac sleeps as usual |
-| `cup.and.saucer.fill` | Keep Awake | Awake while the lid is open |
-| `cup.and.heat.waves.fill` | Lid Closed | Awake even with the lid closed |
+| Empty cup | Off | Mac sleeps as usual |
+| Cup, one wisp of steam | Keep Awake | Awake while the lid is open |
+| Cup, three wisps of steam | Lid Closed | Awake even with the lid closed |
 | + countdown | Timer | Remaining time of **Keep Awake For**, shown as `MM:SS` |
 
 <img src="timer.jpg" width="600" alt="Scheduled Sleep Timer"/>
@@ -186,6 +188,7 @@ steampack/
 │   ├── BootReset.swift        # LaunchDaemon that re-enables sleep at boot
 │   ├── PowerGuard.swift       # Battery, adapter and temperature guard
 │   ├── KeepAwake.swift        # Keep Awake power assertion
+│   ├── MenuBarIcon.swift      # Menu bar cup icons
 │   ├── KeychainHelper.swift   # Keychain Services wrapper
 │   └── PasswordPrompt.swift   # Secure password input dialog
 ├── resources/
