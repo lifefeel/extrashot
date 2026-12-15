@@ -55,6 +55,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // Set by Quit in the menu, which has already restored sleep or been told to quit anyway.
     private var didRestoreSleepForQuit = false
 
+    // Set once quitting starts. The sudo calls made while quitting run the run loop, so
+    // timers and power events must not turn sleep off again or open a dialog meanwhile.
+    private var isQuitting = false
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         PowerGuard.registerDefaults()
@@ -104,6 +108,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func adapterSettled() {
         adapterSettleTimer = nil
+        guard !isQuitting else { return }
         let onAdapter = !PowerGuard.currentStatus().onBattery
         if adapterTracker.settle(onAdapter: onAdapter) {
             isPlugInPending = true
@@ -127,6 +132,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// display it also puts the Mac to sleep at once, since a closed Mac does not go to
     /// sleep just because sleep is allowed again.
     private func enforcePowerGuard() {
+        guard !isQuitting else { return }
         if isEnforcing {
             needsRecheck = true
             return
@@ -645,6 +651,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func timerFired() {
         sleepTimer = nil
+        guard !isQuitting else { return }
         countdownTimer?.invalidate()
         countdownTimer = nil
         timerEndDate = nil
@@ -711,6 +718,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// disablesleep outlives the app, so quitting re-enables sleep first.
     @objc private func quitApp() {
+        isQuitting = true  // timers stay, in case the user cancels below
         sleepToggle.refresh()
         keepAwake.deactivate()
         if sleepToggle.isDisableSleep && !setSleepDisabled(false, reportErrors: false) {
@@ -722,16 +730,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             alert.addButton(withTitle: "Cancel")
             alert.addButton(withTitle: "Quit Anyway")
             guard alert.runModal() == .alertSecondButtonReturn else {
+                isQuitting = false
                 updateMenu()
                 return
             }
         }
+        stopBackgroundWork()
         didRestoreSleepForQuit = true
         NSApp.terminate(nil)
     }
 
-    /// Every normal quit ends here: Quit in the menu, but also logging out, restarting,
-    /// shutting down, Activity Monitor and AppleScript, which skip `quitApp()`.
+    /// Every quit through AppKit ends here: Quit in the menu, but also logging out,
+    /// restarting, shutting down, Activity Monitor's Quit and AppleScript, which skip
+    /// `quitApp()`. Force quit, SIGTERM and crashes do not; the boot-time reset and the
+    /// leftover check at the next launch cover those.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if !didRestoreSleepForQuit {
             restoreSleepWithoutAsking()
@@ -739,17 +751,40 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return .terminateNow
     }
 
-    /// Re-enables sleep with the saved password and never shows a dialog: during logout or
-    /// shutdown, a dialog would make macOS report that SteamPack cancelled it. If this fails,
-    /// the boot-time reset re-enables sleep at the next startup.
+    /// Stops timers and power monitoring so nothing turns sleep off again while quitting.
+    private func stopBackgroundWork() {
+        isQuitting = true
+        sleepTimer?.invalidate()
+        sleepTimer = nil
+        countdownTimer?.invalidate()
+        countdownTimer = nil
+        adapterSettleTimer?.invalidate()
+        adapterSettleTimer = nil
+    }
+
+    /// Re-enables sleep with the saved password and never shows anything: during logout or
+    /// shutdown, a dialog would make macOS report that SteamPack stopped it. The Keychain is
+    /// read without interaction, since after an update it may want to ask for access. If this
+    /// fails, sleep stays disabled until the next startup, when the boot-time reset runs.
     private func restoreSleepWithoutAsking() {
-        keepAwake.deactivate()
+        stopBackgroundWork()
+        keepAwake.deactivate()  // macOS would release it at exit anyway
         sleepToggle.refresh()
         guard sleepToggle.isDisableSleep else { return }
-        guard let password = KeychainHelper.load(),
-              case .success = sleepToggle.setDisableSleep(false, password: password) else {
-            NSLog("SteamPack: could not re-enable sleep while quitting")
+        SecKeychainSetUserInteractionAllowed(false)
+        let password = KeychainHelper.load()
+        SecKeychainSetUserInteractionAllowed(true)
+        guard let password else {
+            NSLog("SteamPack: no saved password usable while quitting; sleep stays disabled")
             return
+        }
+        switch sleepToggle.setDisableSleep(false, password: password) {
+        case .success:
+            break
+        case .wrongPassword:
+            NSLog("SteamPack: saved password was rejected while quitting; sleep stays disabled")
+        case .failed(let message):
+            NSLog("SteamPack: pmset failed while quitting: \(message)")
         }
     }
 
