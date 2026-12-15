@@ -4,7 +4,7 @@ import Security
 struct KeychainHelper {
     static let service = "com.lifefeel.extrashot.sudo"
     static let account = "sudo-password"
-    /// The service name under SteamPack, the app's name before Extra Shot. `migrateLegacy()`
+    /// The service name under SteamPack, the app's name before ExtraShot. `migrateLegacy()`
     /// moves a password found there to `service`.
     static let legacyService = "com.lifefeel.steampack.sudo"
 

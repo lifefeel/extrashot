@@ -1,7 +1,7 @@
 import Foundation
 import IOKit.pwr_mgt
 
-/// How awake Extra Shot keeps the Mac.
+/// How awake ExtraShot keeps the Mac.
 enum AwakeLevel: Int {
     /// The Mac sleeps as usual.
     case off = 0
@@ -28,7 +28,7 @@ final class KeepAwake {
         for type in [kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionTypePreventUserIdleSystemSleep] {
             var id: IOPMAssertionID = 0
             guard IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                              "Extra Shot: Keep Awake" as CFString, &id) == kIOReturnSuccess else {
+                                              "ExtraShot: Keep Awake" as CFString, &id) == kIOReturnSuccess else {
                 deactivate()
                 return false
             }

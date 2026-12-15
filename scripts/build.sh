@@ -3,14 +3,14 @@ set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_DIR="$PROJECT_ROOT/build"
-APP_BUNDLE="$BUILD_DIR/Extra Shot.app"
+APP_BUNDLE="$BUILD_DIR/ExtraShot.app"
 
-echo "=== Extra Shot Build ==="
+echo "=== ExtraShot Build ==="
 
 rm -rf "$APP_BUNDLE"
 
 # --- 1. Build App ---
-echo "[1/3] Building Extra Shot.app..."
+echo "[1/3] Building ExtraShot.app..."
 mkdir -p "$APP_BUNDLE/Contents/MacOS"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
 
@@ -65,7 +65,7 @@ else
     mv "$APP_BUNDLE/Contents/MacOS/ExtraShot-arm64" "$APP_BUNDLE/Contents/MacOS/ExtraShot"
 fi
 
-echo "  ✓ Extra Shot.app"
+echo "  ✓ ExtraShot.app"
 
 # --- 2. Code Sign ---
 echo "[2/3] Code signing..."

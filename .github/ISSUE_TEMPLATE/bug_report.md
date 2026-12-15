@@ -15,7 +15,7 @@ labels: bug
 2.
 
 **Environment**
-- Extra Shot version (Finder → Extra Shot.app → Get Info):
+- ExtraShot version (Finder → ExtraShot.app → Get Info):
 - macOS version:
 - Mac (Apple Silicon or Intel, laptop or desktop):
 - Awake level in use (Keep Awake / Keep Awake With Lid Closed):

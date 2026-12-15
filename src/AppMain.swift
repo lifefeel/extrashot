@@ -19,7 +19,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var unplugMenuItem: NSMenuItem!
 
     /// The current level. pmset is the truth for .lidClosed: it may also be set by
-    /// a crashed Extra Shot or another tool.
+    /// a crashed ExtraShot or another tool.
     private var level: AwakeLevel {
         if sleepToggle.isDisableSleep { return .lidClosed }
         return keepAwake.isActive ? .awake : .off
@@ -119,7 +119,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             isPlugInPending = true
             requestPowerGuardCheck()
         } else if !onAdapter && disabledBy == .adapter && !isEnforcing {
-            // The adapter that turned it on is gone. A lid-closed level stays Extra Shot's, so
+            // The adapter that turned it on is gone. A lid-closed level stays ExtraShot's, so
             // a later guard pass still steps it down. During a guard pass, leave it to that pass.
             disabledBy = level == .lidClosed ? .user : nil
             updateMenu()
@@ -158,7 +158,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         guard let (title, message) = outcome else { return }
         guard !isGuardAlertShown else {
-            NSLog("Extra Shot: alert not shown, another one is open: %@", message)
+            NSLog("ExtraShot: alert not shown, another one is open: %@", message)
             return
         }
         isGuardAlertShown = true
@@ -187,7 +187,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Raises the level to the one chosen under Power Adapter, because the adapter was
     /// connected. It never lowers the level and never asks for the password: that would
     /// open a dialog out of nowhere, maybe with nobody looking. It does nothing after the
-    /// user turned Extra Shot off (see PowerGuard.adapterPausedByUser). Returns an error
+    /// user turned ExtraShot off (see PowerGuard.adapterPausedByUser). Returns an error
     /// message if it failed.
     private func applyPlugInLevel() -> String? {
         let target = PowerGuard.plugInLevel
@@ -200,7 +200,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             adapterTookOver()
             return nil
         }
-        let failure = "The power adapter was connected, but Extra Shot could not disable sleep"
+        let failure = "The power adapter was connected, but ExtraShot could not disable sleep"
         guard let password = KeychainHelper.load() else {
             return "\(failure): no password is saved. Use Change Password, then choose Keep Awake With Lid Closed from the menu."
         }
@@ -229,7 +229,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Lowers the level to what a PowerGuard reason allows: an unplugged adapter steps Keep
     /// Awake With Lid Closed down to Keep Awake, low battery and overheating turn every
-    /// level off. A lid-closed setting Extra Shot did not turn on (left over, another tool),
+    /// level off. A lid-closed setting ExtraShot did not turn on (left over, another tool),
     /// or one left while the adapter is paused, is turned off instead of stepped down.
     /// Returns the alert to show.
     private func restoreSleepIfNeeded() -> (String?, String)? {
@@ -252,7 +252,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if !restored { return nil }
             }
             guard restored else {
-                return (nil, "\(reason.message)\n\nExtra Shot could not re-enable sleep. Enable it from the menu, or your Mac may run until the battery is empty.")
+                return (nil, "\(reason.message)\n\nExtraShot could not re-enable sleep. Enable it from the menu, or your Mac may run until the battery is empty.")
             }
         }
         // Stepping down keeps the timer and who turned it on, except the adapter, now gone.
@@ -280,7 +280,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return nil  // the user turned it off meanwhile: no alert about their own change
         }
         if keepAwakeRefused {
-            return (nil, "\(reason.message) Extra Shot switched to Keep Awake, but macOS refused to keep your Mac awake, so it sleeps as usual.")
+            return (nil, "\(reason.message) ExtraShot switched to Keep Awake, but macOS refused to keep your Mac awake, so it sleeps as usual.")
         }
         // A level the adapter turned on simply follows it: unplugging is expected to lower
         // it, so the menu bar icon is enough.
@@ -310,7 +310,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return nil
     }
 
-    /// Sleep disabled at launch means no running Extra Shot owns the setting:
+    /// Sleep disabled at launch means no running ExtraShot owns the setting:
     /// it was left behind by a crash, a forced quit, or another tool.
     private func offerToRestoreLeftoverSetting() {
         // If the power guard applies, it turns sleep back on right after launch and says why.
@@ -325,7 +325,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.messageText = "Sleep is still disabled"
-        alert.informativeText = "System sleep was left disabled, by Extra Shot (if it did not quit normally) or by another tool. Your Mac will not sleep, even with the lid closed."
+        alert.informativeText = "System sleep was left disabled, by ExtraShot (if it did not quit normally) or by another tool. Your Mac will not sleep, even with the lid closed."
         alert.alertStyle = .warning
         alert.addButton(withTitle: "Enable Sleep")
         alert.addButton(withTitle: "Keep Disabled")
@@ -559,7 +559,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for item in plugInLevelItems {
             item.state = item.tag == PowerGuard.plugInLevel.rawValue ? .on : .off
         }
-        // Says why plugging in does nothing after the user turned Extra Shot off.
+        // Says why plugging in does nothing after the user turned ExtraShot off.
         let isPaused = PowerGuard.adapterPausedByUser && PowerGuard.plugInLevel != .off
         plugInHeaderItem.title = isPaused ? "When Plugged In (Paused)" : "When Plugged In"
         unplugMenuItem.state = PowerGuard.onlyWhilePluggedIn ? .on : .off
@@ -841,7 +841,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Re-enables sleep with the saved password and never shows anything: during logout or
-    /// shutdown, a dialog would make macOS report that Extra Shot stopped it. The Keychain is
+    /// shutdown, a dialog would make macOS report that ExtraShot stopped it. The Keychain is
     /// read without interaction, since after an update it may want to ask for access. If this
     /// fails, sleep stays disabled until the next startup, when the boot-time reset runs.
     private func restoreSleepWithoutAsking() {
@@ -853,16 +853,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let password = KeychainHelper.load()
         SecKeychainSetUserInteractionAllowed(true)
         guard let password else {
-            NSLog("Extra Shot: no saved password usable while quitting; sleep stays disabled")
+            NSLog("ExtraShot: no saved password usable while quitting; sleep stays disabled")
             return
         }
         switch sleepToggle.setDisableSleep(false, password: password) {
         case .success:
             break
         case .wrongPassword:
-            NSLog("Extra Shot: saved password was rejected while quitting; sleep stays disabled")
+            NSLog("ExtraShot: saved password was rejected while quitting; sleep stays disabled")
         case .failed(let message):
-            NSLog("Extra Shot: pmset failed while quitting: \(message)")
+            NSLog("ExtraShot: pmset failed while quitting: \(message)")
         }
     }
 
