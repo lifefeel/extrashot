@@ -176,7 +176,9 @@ To remove the boot-time reset after deleting the app:
 sudo rm /Library/LaunchDaemons/com.lifefeel.steampack.reset-sleep.plist
 ```
 
-Versions up to 1.5 used `com.steampack.reset-sleep.plist`; newer versions remove it when they install their own.
+Versions before 1.6 used `com.steampack.reset-sleep.plist`; 1.6 removes it when it installs its own, the next time it has your password.
+
+When upgrading from a version before 1.6, the app identifier changes from `com.steampack.app` to `com.lifefeel.steampack`. Your settings and saved password move over by themselves, but macOS may ask once to allow Keychain access, and **Start at Login** has to be turned on again.
 
 ---
 

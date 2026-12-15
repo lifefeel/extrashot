@@ -176,7 +176,9 @@ Lid Closed 단계에서 덮개가 닫혀 있으면 바로 잠들게 합니다. �
 sudo rm /Library/LaunchDaemons/com.lifefeel.steampack.reset-sleep.plist
 ```
 
-1.5 이하 버전은 `com.steampack.reset-sleep.plist`를 썼습니다. 새 버전은 자기 것을 설치할 때 옛 파일을 지웁니다.
+1.6 이전 버전은 `com.steampack.reset-sleep.plist`를 썼습니다. 1.6은 비밀번호를 쓸 수 있을 때 자기 것을 설치하면서 옛 파일을 지웁니다.
+
+1.6 이전 버전에서 업그레이드하면 앱 ID가 `com.steampack.app`에서 `com.lifefeel.steampack`으로 바뀝니다. 설정과 저장된 비밀번호는 저절로 옮겨지지만, macOS가 키체인 접근 허용을 한 번 물을 수 있고 **Start at Login**은 다시 켜야 합니다.
 
 ---
 

@@ -8,7 +8,7 @@ import Foundation
 enum BootReset {
     static let label = "com.lifefeel.steampack.reset-sleep"
     static let plistPath = "/Library/LaunchDaemons/\(label).plist"
-    /// Where versions up to 1.5 installed it. Installing removes it, so it does not run twice.
+    /// Where versions before 1.6 installed it. Installing removes it, so it does not run twice.
     static let legacyLabel = "com.steampack.reset-sleep"
     static let legacyPlistPath = "/Library/LaunchDaemons/\(legacyLabel).plist"
 
