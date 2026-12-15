@@ -38,7 +38,7 @@ SteamPack is a **lightweight macOS menu bar utility** that keeps your Mac awake 
 
 ## ✨ Features
 
-- **One-click toggle** — Left-click the icon to toggle Keep Awake; right-click for the menu
+- **One-click toggle** — Keep Awake from the menu bar
 - **Two levels** — Keep Awake (lid open, no password) or Keep Awake With Lid Closed (sudo)
 - **Keep Awake For** — Stay awake for 10m / 30m / 1h / 2h / 4h, then sleep normally again
 - **Live countdown** — Remaining time displayed in the menu bar
@@ -80,9 +80,8 @@ To regenerate the app icon after editing `resources/AppIcon.svg` or `resources/A
 
 | Step | Action |
 |------|--------|
-| **Launch** | Eye icon appears in the menu bar |
-| **Toggle** | **Left-click** the icon → Keep Awake on / everything off |
-| **Menu** | **Right-click** (or control-click) the icon |
+| **Launch** | Cup icon appears in the menu bar |
+| **Keep Awake** | Click the icon → **Keep Awake** (`⌘K`) — no password needed |
 | **Lid closed** | Menu → **Keep Awake With Lid Closed** — asks for the sudo password the first time (stored in Keychain) |
 | **Change password** | Menu → **Change Password** |
 | **Quit** | Menu → **Quit** (`⌘Q`) |
@@ -93,9 +92,9 @@ In the menu, **Keep Awake** (`⌘K`) and **Keep Awake With Lid Closed** (`⌘T`)
 
 | Icon | State | Meaning |
 |------|-------|---------|
-| `eye.half.closed.fill` | Off | Mac sleeps as usual |
-| `eye` | Keep Awake | Awake while the lid is open |
-| `eye.fill` | Lid Closed | Awake even with the lid closed |
+| `cup.and.saucer` | Off | Mac sleeps as usual |
+| `cup.and.saucer.fill` | Keep Awake | Awake while the lid is open |
+| `cup.and.heat.waves.fill` | Lid Closed | Awake even with the lid closed |
 | + countdown | Timer | Remaining time of **Keep Awake For**, shown as `MM:SS` |
 
 <img src="timer.jpg" width="600" alt="Scheduled Sleep Timer"/>
@@ -132,8 +131,7 @@ flowchart TB
         ASSERT["Power assertion\n(PreventUserIdleDisplaySleep)"]
     end
 
-    ICON -->|Right-click| Menu
-    ICON -->|Left-click| ASSERT
+    ICON -->|Click| Menu
     AWAKE --> ASSERT
     TOGGLE --> KEYCHAIN
     KEYCHAIN -->|"stdin pipe"| PMSET

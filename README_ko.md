@@ -38,7 +38,7 @@ SteamPack은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 
 ## ✨ 주요 기능
 
-- **원클릭 토글** — 아이콘을 왼쪽 클릭하면 Keep Awake 켜고 끄기, 오른쪽 클릭하면 메뉴
+- **원클릭 토글** — 메뉴바에서 바로 Keep Awake
 - **두 단계** — Keep Awake(덮개 열림, 비밀번호 불필요) 또는 Keep Awake With Lid Closed(sudo)
 - **시간 지정 (Keep Awake For)** — 10분 / 30분 / 1시간 / 2시간 / 4시간 뒤 다시 평소처럼 잠들기
 - **실시간 카운트다운** — 남은 시간이 메뉴바에 표시
@@ -80,9 +80,8 @@ open build/SteamPack.app
 
 | 단계 | 동작 |
 |------|------|
-| **실행** | 메뉴바에 눈 모양 아이콘 표시 |
-| **토글** | 아이콘 **왼쪽 클릭** → Keep Awake 켜기 / 모두 끄기 |
-| **메뉴** | 아이콘 **오른쪽 클릭** (또는 Ctrl+클릭) |
+| **실행** | 메뉴바에 컵 모양 아이콘 표시 |
+| **Keep Awake** | 아이콘 클릭 → **Keep Awake** (`⌘K`) — 비밀번호 불필요 |
 | **덮개 닫아도 유지** | 메뉴 → **Keep Awake With Lid Closed** — 처음 쓸 때 sudo 비밀번호 입력 (Keychain에 저장) |
 | **비밀번호 변경** | 메뉴 → **Change Password** |
 | **종료** | 메뉴 → **Quit** (`⌘Q`) |
@@ -93,9 +92,9 @@ open build/SteamPack.app
 
 | 아이콘 | 상태 | 의미 |
 |--------|------|------|
-| `eye.half.closed.fill` | 꺼짐 | 평소처럼 잠듦 |
-| `eye` | Keep Awake | 덮개가 열린 동안 깨어 있음 |
-| `eye.fill` | Lid Closed | 덮개를 닫아도 깨어 있음 |
+| `cup.and.saucer` | 꺼짐 | 평소처럼 잠듦 |
+| `cup.and.saucer.fill` | Keep Awake | 덮개가 열린 동안 깨어 있음 |
+| `cup.and.heat.waves.fill` | Lid Closed | 덮개를 닫아도 깨어 있음 |
 | + 카운트다운 | 타이머 | **Keep Awake For** 남은 시간을 `MM:SS`로 표시 |
 
 <img src="timer.jpg" width="600" alt="예약 잠자기 타이머"/>
@@ -132,8 +131,7 @@ flowchart TB
         ASSERT["전원 assertion\n(PreventUserIdleDisplaySleep)"]
     end
 
-    ICON -->|오른쪽 클릭| Menu
-    ICON -->|왼쪽 클릭| ASSERT
+    ICON -->|클릭| Menu
     AWAKE --> ASSERT
     TOGGLE --> KEYCHAIN
     KEYCHAIN -->|"stdin 파이프"| PMSET

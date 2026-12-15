@@ -1,13 +1,10 @@
 import Cocoa
 import ServiceManagement
 
-class AppDelegate: NSObject, NSApplicationDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var statusItem: NSStatusItem!
     let sleepToggle = SleepToggle()
     let keepAwake = KeepAwake()
-
-    /// Opened by a right-click (or control-click); a left-click toggles Keep Awake.
-    private var menu: NSMenu!
 
     // Menu items that need updating
     private var statusMenuItem: NSMenuItem!
@@ -460,35 +457,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         quitItem.target = self
         menu.addItem(quitItem)
 
-        self.menu = menu
-        if let button = statusItem.button {
-            button.target = self
-            button.action = #selector(statusItemClicked)
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        }
+        menu.delegate = self
+        statusItem.menu = menu
     }
 
-    /// Left-click toggles Keep Awake; right-click or control-click opens the menu.
-    @objc private func statusItemClicked() {
-        let event = NSApp.currentEvent
-        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
-            sleepToggle.refresh()
-            updateMenu()
-            statusItem.menu = menu
-            statusItem.button?.performClick(nil)  // opens the menu and returns when it closes
-            statusItem.menu = nil
-        } else {
-            sleepToggle.refresh()
-            chooseLevel(level == .off ? .awake : .off)
-        }
+    /// Shows the current state: pmset may have been changed by another tool.
+    func menuWillOpen(_ menu: NSMenu) {
+        sleepToggle.refresh()
+        updateMenu()
     }
 
     private func updateIcon() {
         let name: String
         switch level {
-        case .off: name = "eye.half.closed.fill"
-        case .awake: name = "eye"
-        case .lidClosed: name = "eye.fill"
+        case .off: name = "cup.and.saucer"
+        case .awake: name = "cup.and.saucer.fill"
+        case .lidClosed: name = "cup.and.heat.waves.fill"
         }
         if let image = NSImage(systemSymbolName: name, accessibilityDescription: "Sleep Toggle") {
             image.isTemplate = true
