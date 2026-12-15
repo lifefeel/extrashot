@@ -57,6 +57,16 @@ ExtraShot is a **lightweight macOS menu bar utility** that keeps your Mac awake 
 
 ## 🚀 Getting Started
 
+### Homebrew
+
+Install from the [lifefeel Homebrew tap](https://github.com/lifefeel/homebrew-tap) starting with v1.10.0. If you already installed the DMG, quit ExtraShot and move the existing app out of Applications before switching.
+
+```bash
+brew install --cask lifefeel/tap/extrashot
+```
+
+Quit ExtraShot before updating. Run `brew update` followed by `brew upgrade --cask lifefeel/tap/extrashot`. Before uninstalling, follow [Recovery & Privacy](#recovery--privacy), quit the app, then run `brew uninstall --cask lifefeel/tap/extrashot`. The first-launch warning below also applies to Homebrew.
+
 ### Download DMG
 
 1. Download `ExtraShot.dmg` from [Releases](../../releases)
@@ -222,6 +232,10 @@ sudo rm /Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist
 ```
 
 ---
+
+### Release builds
+
+macOS CI runs tests on pull requests and pushes to main, checks both architectures and verifies packaging. Publish the signed DMG first. Then update the version and SHA-256 of that exact release asset in `Casks/extrashot.rb` in [lifefeel/homebrew-tap](https://github.com/lifefeel/homebrew-tap). The tap’s CI tests installation and removal.
 
 ## 🏗 Architecture
 

@@ -1,0 +1,37 @@
+name: macOS CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test power and recovery policies
+        run: bash scripts/test.sh
+      - name: Build and verify both architectures
+        run: |
+          bash scripts/build.sh
+          archs=$(lipo -archs build/ExtraShot.app/Contents/MacOS/ExtraShot)
+          for arch in arm64 x86_64; do grep -qw "$arch" <<< "$archs"; done
+          codesign --verify --deep --strict build/ExtraShot.app
+      - name: Verify disk image
+        run: |
+          bash scripts/create-dmg.sh
+          hdiutil verify dist/ExtraShot.dmg
+      - name: Check release tag against app version
+        if: github.event_name == 'release'
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(plutil -extract CFBundleShortVersionString raw AppInfo.plist)"
