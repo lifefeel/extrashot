@@ -76,6 +76,8 @@ open build/ExtraShot.app
 
 > **요구사항:** Xcode Command Line Tools (`xcode-select --install`)
 
+`bash scripts/test.sh`로 전원 설정을 변경하지 않고 상태 전환 규칙과 `pmset` 출력 해석을 테스트할 수 있습니다.
+
 `build.sh`는 로그인 키체인에 `ExtraShot Local Signing` 인증서가 있으면 그것으로 서명하고, 없으면 ad-hoc으로 서명합니다. 인증서로 서명하면 모든 빌드의 지정 요구조건(designated requirement)이 같아서, macOS가 빌드마다 같은 앱으로 봅니다. 다만 다시 빌드한 뒤 뜨는 키체인 창은 없어지지 않습니다. Apple이 발급한 인증서가 없으면 키체인은 여전히 빌드를 구별합니다. 인증서 만드는 법(한 번만):
 
 ```bash
@@ -114,6 +116,8 @@ rm -P key.pem cert.pem cert.cnf
 | **종료** | 메뉴 → **Quit** (`⌘Q`) |
 
 메뉴의 **Keep Awake** (`⌘K`)와 **Keep Awake With Lid Closed** (`⌘T`)는 라디오 버튼처럼 동작합니다: 고르면 그 단계로 바뀌고, 체크된 것을 다시 고르면 꺼집니다. 어느 하나가 켜져 있으면 그 위에 **Turn Off** 항목이 나타납니다. **Keep Awake For**는 현재 단계(아무것도 안 켜져 있으면 Keep Awake)를 정한 시간 동안 유지합니다.
+
+메뉴바의 `?`와 **Sleep Status Unknown**은 잠자기 설정 조회에 실패했다는 뜻입니다. 메뉴를 다시 열면 재시도합니다. 상태를 확인할 때까지 새 세션과 타이머 시작을 차단합니다. 이전에 덮개 닫힘 유지가 확인됐다면 **Turn Off**로 복구를 시도할 수 있습니다.
 
 ### 메뉴바 아이콘
 
@@ -214,6 +218,7 @@ sudo rm /Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist
 ```
 extrashot/
 ├── src/
+│   ├── AwakePolicy.swift      # 잠자기 상태 해석과 단계 전환 규칙
 │   ├── AppMain.swift          # 앱 진입점, NSStatusItem 메뉴바
 │   ├── SleepToggle.swift      # pmset 실행 및 상태 감지
 │   ├── BootReset.swift        # 부팅 시 잠자기를 되돌리는 LaunchDaemon
@@ -227,6 +232,7 @@ extrashot/
 │   ├── AppIcon-small.svg      # 앱 아이콘 원본 (16·32px)
 │   └── AppIcon.icns           # scripts/make-icon.sh 로 생성
 ├── scripts/
+│   ├── test.sh                # 상태 전환 테스트
 │   ├── build.sh               # 빌드 자동화 (swiftc)
 │   ├── make-icon.sh           # SVG 로 AppIcon.icns 생성
 │   ├── icon-mask.swift        # 아이콘 판 모양 자르기 (make-icon.sh 가 사용)

@@ -1,17 +1,17 @@
 import Foundation
 
 class SleepToggle {
-    private(set) var isDisableSleep: Bool = false
+    private(set) var status = SleepStatus()
 
     init() {
         refresh()
     }
 
     func refresh() {
-        isDisableSleep = currentStatus()
+        status.record(currentStatus())
     }
 
-    func currentStatus() -> Bool {
+    private func currentStatus() -> SleepStatus.Reading {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
         process.arguments = ["-g"]
@@ -22,22 +22,15 @@ class SleepToggle {
 
         do {
             try process.run()
-            process.waitUntilExit()
         } catch {
-            return false
+            return .unknown
         }
 
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        guard let output = String(data: data, encoding: .utf8) else { return false }
-
-        for line in output.components(separatedBy: "\n") {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.lowercased().hasPrefix("sleepdisabled") ||
-               trimmed.lowercased().hasPrefix("disablesleep") {
-                return trimmed.hasSuffix("1")
-            }
-        }
-        return false
+        process.waitUntilExit()
+        guard process.terminationReason == .exit, process.terminationStatus == 0,
+              let output = String(data: data, encoding: .utf8) else { return .unknown }
+        return SleepStatus.parse(output)
     }
 
     enum ToggleResult {
@@ -46,15 +39,11 @@ class SleepToggle {
         case failed(String)
     }
 
-    func toggle(password: String) -> ToggleResult {
-        setDisableSleep(!isDisableSleep, password: password)
-    }
-
     func setDisableSleep(_ disable: Bool, password: String) -> ToggleResult {
         let result = SleepToggle.runSudo(["/usr/bin/pmset", "-a", "disablesleep", disable ? "1" : "0"],
                                          password: password)
         if case .success = result {
-            isDisableSleep = disable
+            status.record(disable ? .disabled : .enabled)
         }
         return result
     }
