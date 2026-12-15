@@ -22,7 +22,7 @@ enum PowerGuard {
             case .lowBattery(let percent, let threshold):
                 return "The battery is at \(percent)%, at or below the Battery Guard level (\(threshold)%)."
             case .unplugged:
-                return "The power adapter is disconnected, and \u{201C}Only While Plugged In\u{201D} is on."
+                return "The power adapter is disconnected, and \u{201C}Enable Sleep When Unplugged\u{201D} is on."
             case .overheated:
                 return "Your Mac is getting too hot."
             }
@@ -42,8 +42,50 @@ enum PowerGuard {
         set { UserDefaults.standard.set(newValue, forKey: "onlyWhilePluggedIn") }
     }
 
+    /// Disable sleep when the power adapter is connected (and when the app starts on it).
+    static var disableOnPlugIn: Bool {
+        get { UserDefaults.standard.bool(forKey: "disableOnPlugIn") }
+        set { UserDefaults.standard.set(newValue, forKey: "disableOnPlugIn") }
+    }
+
     static func registerDefaults() {
-        UserDefaults.standard.register(defaults: ["batteryGuardThreshold": 20, "onlyWhilePluggedIn": false])
+        UserDefaults.standard.register(defaults: [
+            "batteryGuardThreshold": 20, "onlyWhilePluggedIn": false, "disableOnPlugIn": false,
+        ])
+    }
+
+    /// Follows the power adapter and reports when it has been connected. A change only
+    /// counts once it has held for a few seconds (see `settleDelay`), so a loose plug
+    /// does not count as several connections. The first state seen counts as a change,
+    /// so starting on the adapter counts as connecting it.
+    struct AdapterTracker {
+        static let settleDelay: TimeInterval = 3
+
+        /// The last settled state: true on the adapter, nil before the first one.
+        private(set) var stableOnAdapter: Bool?
+
+        /// True when `onAdapter` differs from the settled state and must be waited out.
+        func isUnsettled(onAdapter: Bool) -> Bool {
+            stableOnAdapter != onAdapter
+        }
+
+        /// Takes the state seen after the delay. Returns true when it means the adapter was connected.
+        mutating func settle(onAdapter: Bool) -> Bool {
+            guard isUnsettled(onAdapter: onAdapter) else { return false }
+            stableOnAdapter = onAdapter
+            return onAdapter
+        }
+
+        /// Records that the adapter is gone, as when sleep was re-enabled because it was
+        /// unplugged. Connecting again then counts, even if the unplug was too short to settle.
+        mutating func noteUnplugged() {
+            stableOnAdapter = false
+        }
+
+        /// Forgets the settled state, so being on the adapter counts as connecting it again.
+        mutating func reset() {
+            stableOnAdapter = nil
+        }
     }
 
     /// Why sleep must not stay disabled right now, or nil if it may.
@@ -86,6 +128,11 @@ enum PowerGuard {
             percent = current * 100 / max
         }
         return PowerStatus(onBattery: onBattery, batteryPercent: percent)
+    }
+
+    /// False on Macs without a battery, where the power adapter never changes.
+    static var hasBattery: Bool {
+        currentStatus().batteryPercent != nil
     }
 
     /// True when a laptop's lid is closed.

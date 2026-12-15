@@ -40,7 +40,8 @@ SteamPack is a **lightweight macOS menu bar utility** that toggles your Mac's sl
 - **Live countdown** — Remaining time displayed in the menu bar
 - **Start at Login** — Optional auto-start when you log in
 - **Secure password storage** — sudo password stored in macOS Keychain
-- **Battery Guard** — Re-enables sleep when the battery runs low, the adapter is unplugged, or the Mac overheats
+- **Power Adapter** — Disable sleep automatically when the adapter is connected, and re-enable it when unplugged
+- **Battery Guard** — Re-enables sleep when the battery runs low or the Mac overheats
 - **Never stuck awake** — Sleep is re-enabled on quit and at every boot, even after a crash or power loss
 - **Zero footprint** — No dock icon, no window, just a menu bar icon
 - **Universal Binary** — Runs natively on Apple Silicon and Intel
@@ -106,6 +107,9 @@ flowchart TB
     subgraph Menu["Drop-down Menu"]
         STATUS["Sleep Enabled / Disabled"]
         TOGGLE["Disable Sleep ⌘T"]
+        SCHEDULE["Scheduled Sleep ▸"]
+        ADAPTER["Power Adapter ▸"]
+        GUARD["Battery Guard ▸"]
         CHANGEPW["Change Password"]
         QUIT["Quit ⌘Q"]
     end
@@ -129,12 +133,21 @@ flowchart TB
     style System fill:#fce4ec,stroke:#E91E63,color:#880E4F
 ```
 
+### Power Adapter
+
+Two options, both off by default:
+
+- **Disable Sleep When Plugged In** — disables sleep when the power adapter is connected, and when SteamPack starts while already on the adapter. It only acts at the moment of connecting: if you enable sleep yourself while plugged in, or a Scheduled Sleep timer ends, it stays enabled until the next time you connect. It waits about 3 seconds for the connection to settle, uses the saved password without asking, and does nothing while the Mac is overheating.
+- **Enable Sleep When Unplugged** — re-enables sleep when the adapter is disconnected (formerly *Only While Plugged In*).
+
+With both on, sleep follows the adapter: it is turned off each time you plug in and back on each time you unplug. The status line shows *Sleep Disabled · Power Adapter* when the adapter disabled it. These options are greyed out on Macs without a battery.
+
 ### Battery Guard
 
 While sleep is disabled, SteamPack re-enables it when:
 
 - **The battery is low** — on battery power at or below the level set under **Battery Guard** (Off / 10% / 20% / 30% or lower, default 20%). Not used while on the power adapter.
-- **The adapter is unplugged** — only if **Battery Guard → Only While Plugged In** is checked (off by default).
+- **The adapter is unplugged** — only if **Power Adapter → Enable Sleep When Unplugged** is checked (off by default).
 - **The Mac overheats** — when macOS reports a serious thermal state. Always on.
 
 If the lid is closed, SteamPack also puts the Mac to sleep right away. If one of these already applies, **Disable Sleep** explains why instead of disabling sleep.
