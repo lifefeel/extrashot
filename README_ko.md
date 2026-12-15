@@ -155,7 +155,7 @@ flowchart TB
 ### 전원 어댑터 연동 (Power Adapter)
 
 - **When Plugged In** — *Do Nothing*(기본) / *Keep Awake* / *Keep Awake With Lid Closed*. 어댑터를 꽂으면 그 단계를 켭니다. SteamPack이 시작될 때 이미 꽂혀 있어도 켭니다. 단계를 올리기만 하고 꽂는 순간에만 동작합니다. 어댑터를 꽂은 채로 SteamPack을 직접 끄면(**Turn Off**, 체크된 단계를 다시 고르기, **Keep Awake For** 타이머 종료) 메뉴에서 단계를 다시 켜거나 **When Plugged In** 항목을 고를 때까지 어댑터를 꽂아도 아무것도 켜지 않습니다. 이때 하위 메뉴에 *When Plugged In (Paused)*로 표시됩니다. 이 상태는 앱을 다시 실행해도 기억하므로 **Start at Login**으로 저절로 켜지지 않습니다. 배터리로 쓰는 중에 끄거나 Battery Guard가 끈 경우는 멈추지 않습니다. 연결이 안정될 때까지 약 3초 기다리고, 비밀번호를 묻지 않으며(Lid Closed는 저장된 비밀번호 사용), 과열 중에는 켜지 않습니다. **Keep Awake For** 타이머가 돌고 있었다면 어댑터가 넘겨받고 타이머는 취소합니다.
-- **Enable Sleep When Unplugged** — 어댑터를 뽑으면 Keep Awake With Lid Closed를 Keep Awake로 낮춰, 가방에 넣듯 덮개를 닫으면 잠들게 합니다. Keep Awake는 그대로 둡니다. 배터리로 쓰는 동안에는 Keep Awake With Lid Closed를 켤 수 없습니다 (기본은 꺼짐).
+- **Enable Sleep When Unplugged** — 어댑터를 뽑으면 Keep Awake With Lid Closed를 Keep Awake로 낮춰, 가방에 넣듯 덮개를 닫으면 잠들게 합니다. Keep Awake는 그대로 둡니다. 배터리로 쓰는 동안에는 Keep Awake With Lid Closed를 켤 수 없습니다. SteamPack이 켜지 않은 Lid Closed 설정(비정상 종료나 다른 도구가 남긴 것)은 낮추지 않고 끕니다 (기본은 꺼짐).
 
 둘 다 설정하면 어댑터를 따라갑니다: 꽂을 때마다 깨어 있고(골랐다면 덮개를 닫아도), 뽑은 뒤에는 덮개를 닫으면 잠듭니다. 어댑터가 켠 경우 상태 줄에 *· Power Adapter*가 표시됩니다. 배터리가 없는 Mac에서는 비활성화됩니다.
 

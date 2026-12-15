@@ -46,7 +46,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var isGuardAlertShown = false
     // Set while the user's own change (a menu choice, the timer ending) waits on sudo: a guard
     // pass in between would act on the old level, and could turn Keep Awake back on.
-    private var isUserChangingLevel = false
+    private var userChangeDepth = 0
+    private var isUserChangingLevel: Bool { userChangeDepth > 0 }
 
     // Scheduled sleep timer
     private var sleepTimer: Timer?
@@ -117,8 +118,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if adapterTracker.settle(onAdapter: onAdapter) {
             isPlugInPending = true
             requestPowerGuardCheck()
-        } else if !onAdapter && disabledBy == .adapter {
-            disabledBy = nil  // the adapter that turned it on is gone
+        } else if !onAdapter && disabledBy == .adapter && !isEnforcing {
+            // The adapter that turned it on is gone. A lid-closed level stays SteamPack's, so
+            // a later guard pass still steps it down. During a guard pass, leave it to that pass.
+            disabledBy = level == .lidClosed ? .user : nil
             updateMenu()
         }
     }
@@ -273,6 +276,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         // pmset sleepnow returns at once, so the alert usually opens just before sleep
         // and is there on wake.
+        if mayStepDown && !stillWanted {
+            return nil  // the user turned it off meanwhile: no alert about their own change
+        }
         if keepAwakeRefused {
             return (nil, "\(reason.message) SteamPack switched to Keep Awake, but macOS refused to keep your Mac awake, so it sleeps as usual.")
         }
@@ -701,7 +707,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             return
         }
-        isUserChangingLevel = true
+        userChangeDepth += 1
         defer { userChangeFinished() }
         countdownTimer?.invalidate()
         countdownTimer = nil
@@ -758,7 +764,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// on resumes it.
     private func chooseLevel(_ target: AwakeLevel) {
         settleAdapterQuietly()
-        isUserChangingLevel = true
+        userChangeDepth += 1
         defer { userChangeFinished() }
         if setLevel(target) {
             disabledBy = target == .off ? nil : .user
@@ -777,8 +783,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Runs the guard check that waited for the user's change, if one came in meanwhile.
     private func userChangeFinished() {
-        isUserChangingLevel = false
-        if needsRecheck && !isEnforcing {
+        userChangeDepth -= 1
+        if needsRecheck && !isUserChangingLevel && !isEnforcing {
             needsRecheck = false
             requestPowerGuardCheck()
         }
