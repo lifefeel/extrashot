@@ -76,7 +76,7 @@ open build/ExtraShot.app
 
 > **Requires:** Xcode Command Line Tools (`xcode-select --install`)
 
-`build.sh` signs with the `ExtraShot Local Signing` certificate from your login Keychain if it is there, and ad-hoc otherwise. An ad-hoc signature changes on every build, so macOS asks again for access to the saved password after each rebuild. A self-signed certificate keeps the signature the same across builds. To create one (once):
+`build.sh` signs with the `ExtraShot Local Signing` certificate from your login Keychain if it is there, and ad-hoc otherwise. With the certificate, every build has the same designated requirement, so macOS sees each build as the same app. It does not stop the Keychain prompt after a rebuild: without an Apple-issued certificate, the Keychain still tells builds apart. To create one (once):
 
 ```bash
 cat > cert.cnf <<'CNF'
@@ -97,7 +97,7 @@ security import cert.pem -k ~/Library/Keychains/login.keychain-db
 rm -P key.pem cert.pem cert.cnf
 ```
 
-Keychain Access lists it as not trusted; that does not matter for signing. Back up its private key (export it from Keychain Access as a .p12): signing with a new certificate makes macOS ask for Keychain access once more.
+Keychain Access lists it as not trusted; that does not matter for signing. Back up its private key (export it from Keychain Access as a .p12), so later releases are signed with the same certificate.
 
 To regenerate the app icon after editing `resources/AppIcon.svg` or `resources/AppIcon-small.svg`, run `scripts/make-icon.sh`.
 
@@ -244,7 +244,7 @@ extrashot/
 - Passwords stored exclusively in **macOS Keychain** (`com.lifefeel.extrashot.sudo`)
 - Password passed to sudo via **stdin pipe** — not visible in process list
 - Authentication failure triggers password re-entry
-- Signed with a self-signed certificate, the same for every release, so updates keep Keychain access. Not notarized by Apple
+- Signed with a self-signed certificate, the same for every release. Not notarized by Apple, and without an Apple-issued certificate macOS asks again for Keychain access after each update
 
 ---
 
