@@ -76,6 +76,29 @@ open build/ExtraShot.app
 
 > **요구사항:** Xcode Command Line Tools (`xcode-select --install`)
 
+`build.sh`는 로그인 키체인에 `ExtraShot Local Signing` 인증서가 있으면 그것으로 서명하고, 없으면 ad-hoc으로 서명합니다. ad-hoc 서명은 빌드할 때마다 바뀌어서, 다시 빌드할 때마다 macOS가 저장된 비밀번호 접근을 다시 묻습니다. 자체 서명 인증서를 쓰면 빌드가 바뀌어도 서명이 같습니다. 인증서 만드는 법(한 번만):
+
+```bash
+cat > cert.cnf <<'CNF'
+[req]
+distinguished_name = dn
+x509_extensions = ext
+prompt = no
+[dn]
+CN = ExtraShot Local Signing
+[ext]
+basicConstraints = critical,CA:false
+keyUsage = critical,digitalSignature
+extendedKeyUsage = critical,codeSigning
+CNF
+openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 3650 -config cert.cnf
+security import key.pem -k ~/Library/Keychains/login.keychain-db -T /usr/bin/codesign
+security import cert.pem -k ~/Library/Keychains/login.keychain-db
+rm -P key.pem cert.pem cert.cnf
+```
+
+키체인 접근 앱에는 "신뢰되지 않음"으로 표시되지만 서명에는 문제가 없습니다. 개인 키는 백업해 두세요(키체인 접근에서 .p12로 내보내기). 새 인증서로 서명하면 macOS가 키체인 접근을 한 번 더 묻습니다.
+
 `resources/AppIcon.svg` 나 `resources/AppIcon-small.svg` 를 고친 뒤 앱 아이콘을 다시 만들려면 `scripts/make-icon.sh` 를 실행하세요.
 
 ---
@@ -221,7 +244,7 @@ extrashot/
 - 비밀번호는 **macOS Keychain**에만 저장 (`com.lifefeel.extrashot.sudo`)
 - 비밀번호는 **stdin 파이프**로 sudo에 전달 — 프로세스 목록에 노출 안됨
 - 인증 실패 시 비밀번호 재입력 요청
-- Ad-hoc 코드 서명
+- 릴리스마다 같은 자체 서명 인증서로 서명해서, 업데이트해도 키체인 접근이 유지됨. Apple 공증은 받지 않음
 
 ---
 
