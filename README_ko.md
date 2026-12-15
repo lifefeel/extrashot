@@ -90,11 +90,13 @@ open build/SteamPack.app
 
 ### 메뉴바 아이콘
 
+아이콘은 앱 아이콘과 같은 컵입니다. 김이 많을수록 더 깨어 있다는 뜻입니다.
+
 | 아이콘 | 상태 | 의미 |
 |--------|------|------|
-| `cup.and.saucer` | 꺼짐 | 평소처럼 잠듦 |
-| `cup.and.saucer.fill` | Keep Awake | 덮개가 열린 동안 깨어 있음 |
-| `cup.and.heat.waves.fill` | Lid Closed | 덮개를 닫아도 깨어 있음 |
+| 빈 컵 | 꺼짐 | 평소처럼 잠듦 |
+| 컵 + 김 한 줄기 | Keep Awake | 덮개가 열린 동안 깨어 있음 |
+| 컵 + 김 세 줄기 | Lid Closed | 덮개를 닫아도 깨어 있음 |
 | + 카운트다운 | 타이머 | **Keep Awake For** 남은 시간을 `MM:SS`로 표시 |
 
 <img src="timer.jpg" width="600" alt="예약 잠자기 타이머"/>
@@ -186,6 +188,7 @@ steampack/
 │   ├── BootReset.swift        # 부팅 시 잠자기를 되돌리는 LaunchDaemon
 │   ├── PowerGuard.swift       # 배터리·어댑터·온도 지킴이
 │   ├── KeepAwake.swift        # Keep Awake 전원 assertion
+│   ├── MenuBarIcon.swift      # 메뉴바 컵 아이콘
 │   ├── KeychainHelper.swift   # Keychain Services 래퍼
 │   └── PasswordPrompt.swift   # 비밀번호 입력 다이얼로그
 ├── resources/
