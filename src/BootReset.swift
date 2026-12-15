@@ -6,10 +6,11 @@ import Foundation
 /// sleep is disabled leaves the Mac unable to sleep after restart, with no menu bar
 /// icon to show it.
 enum BootReset {
-    static let label = "com.lifefeel.steampack.reset-sleep"
+    static let label = "com.lifefeel.extrashot.reset-sleep"
     static let plistPath = "/Library/LaunchDaemons/\(label).plist"
-    /// Where versions before 1.6 installed it. Installing removes it, so it does not run twice.
-    static let legacyLabel = "com.steampack.reset-sleep"
+    /// Where SteamPack, the app's name before Extra Shot, installed it. Installing removes it,
+    /// so it does not run twice.
+    static let legacyLabel = "com.lifefeel.steampack.reset-sleep"
     static let legacyPlistPath = "/Library/LaunchDaemons/\(legacyLabel).plist"
 
     static let plistData: Data = {

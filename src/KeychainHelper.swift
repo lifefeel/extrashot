@@ -2,10 +2,11 @@ import Foundation
 import Security
 
 struct KeychainHelper {
-    static let service = "com.lifefeel.steampack.sudo"
+    static let service = "com.lifefeel.extrashot.sudo"
     static let account = "sudo-password"
-    /// The service name before 1.6. `migrateLegacy()` moves a password found there to `service`.
-    static let legacyService = "com.steampack.sudo"
+    /// The service name under SteamPack, the app's name before Extra Shot. `migrateLegacy()`
+    /// moves a password found there to `service`.
+    static let legacyService = "com.lifefeel.steampack.sudo"
 
     /// Moves the password saved under `legacyService`, once. Called at launch, so the
     /// Keychain access prompt it may cause appears while the user is there. It is tried only

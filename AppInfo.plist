@@ -6,15 +6,15 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>
-    <string>SteamPack</string>
+    <string>ExtraShot</string>
     <key>CFBundleIdentifier</key>
-    <string>com.lifefeel.steampack</string>
+    <string>com.lifefeel.extrashot</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>SteamPack</string>
+    <string>Extra Shot</string>
     <key>CFBundleDisplayName</key>
-    <string>SteamPack</string>
+    <string>Extra Shot</string>
     <key>CFBundleShortVersionString</key>
     <string>1.6.1</string>
     <key>CFBundleVersion</key>
@@ -22,7 +22,7 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleSignature</key>
-    <string>STPK</string>
+    <string>EXSH</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>CFBundleIconFile</key>
