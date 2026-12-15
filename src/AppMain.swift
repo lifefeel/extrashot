@@ -15,6 +15,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var loginItemMenuItem: NSMenuItem!
     private var batteryGuardItems: [NSMenuItem] = []
     private var plugInLevelItems: [NSMenuItem] = []
+    private var plugInHeaderItem: NSMenuItem!
     private var unplugMenuItem: NSMenuItem!
 
     /// The current level. pmset is the truth for .lidClosed: it may also be set by
@@ -459,9 +460,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let adapterMenuItem = NSMenuItem(title: "Power Adapter", action: nil, keyEquivalent: "")
         let adapterSubmenu = NSMenu()
         adapterSubmenu.autoenablesItems = false  // Macs without a battery get them greyed out
-        let plugInHeader = NSMenuItem(title: "When Plugged In", action: nil, keyEquivalent: "")
-        plugInHeader.isEnabled = false
-        adapterSubmenu.addItem(plugInHeader)
+        plugInHeaderItem = NSMenuItem(title: "When Plugged In", action: nil, keyEquivalent: "")
+        plugInHeaderItem.isEnabled = false
+        adapterSubmenu.addItem(plugInHeaderItem)
         let hasBattery = PowerGuard.hasBattery
         for (title, plugInLevel) in [("Do Nothing", AwakeLevel.off), ("Keep Awake", .awake),
                                      ("Keep Awake With Lid Closed", .lidClosed)] {
@@ -552,6 +553,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for item in plugInLevelItems {
             item.state = item.tag == PowerGuard.plugInLevel.rawValue ? .on : .off
         }
+        // Says why plugging in does nothing after the user turned SteamPack off.
+        let isPaused = PowerGuard.adapterPausedByUser && PowerGuard.plugInLevel != .off
+        plugInHeaderItem.title = isPaused ? "When Plugged In (Paused)" : "When Plugged In"
         unplugMenuItem.state = PowerGuard.onlyWhilePluggedIn ? .on : .off
         // Without a battery it does nothing, but a check left from before must still be removable.
         unplugMenuItem.isEnabled = PowerGuard.hasBattery || PowerGuard.onlyWhilePluggedIn
@@ -703,7 +707,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         countdownTimer = nil
         timerEndDate = nil
         // The user asked for it to end: plugging in must not turn it on again.
-        PowerGuard.adapterPausedByUser = true
+        PowerGuard.adapterPausedByUser = isOnAdapter
 
         // Re-enable sleep. If this fails the Mac stays awake, so never fail silently.
         keepAwake.deactivate()
@@ -750,18 +754,25 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// A level the user picked: it wins over a plug-in that has not settled yet and
-    /// cancels the timer. Turning off pauses the adapter; turning a level on resumes it.
+    /// cancels the timer. Turning off while plugged in pauses the adapter; turning a level
+    /// on resumes it.
     private func chooseLevel(_ target: AwakeLevel) {
         settleAdapterQuietly()
         isUserChangingLevel = true
         defer { userChangeFinished() }
         if setLevel(target) {
             disabledBy = target == .off ? nil : .user
-            PowerGuard.adapterPausedByUser = target == .off
+            PowerGuard.adapterPausedByUser = target == .off && isOnAdapter
             cancelScheduledSleep()  // also refreshes the menu
         } else {
             updateMenu()
         }
+    }
+
+    /// Turning off only pauses the adapter while plugged in: off on battery is just the end
+    /// of a trip, and plugging in later should still turn the chosen level on.
+    private var isOnAdapter: Bool {
+        !PowerGuard.currentStatus().onBattery
     }
 
     /// Runs the guard check that waited for the user's change, if one came in meanwhile.

@@ -52,9 +52,9 @@ enum PowerGuard {
         set { UserDefaults.standard.set(newValue, forKey: "onlyWhilePluggedIn") }
     }
 
-    /// Set when the user turns SteamPack off (Turn Off, unchecking the level, or a Keep Awake
-    /// For timer ending): connecting the adapter then turns nothing on, until the user turns
-    /// a level on again. Kept across launches, so Start at Login does not undo it.
+    /// Set when the user turns SteamPack off while plugged in (Turn Off, unchecking the level,
+    /// or a Keep Awake For timer ending): connecting the adapter then turns nothing on, until
+    /// the user turns a level on again. Kept across launches, so Start at Login does not undo it.
     static var adapterPausedByUser: Bool {
         get { UserDefaults.standard.bool(forKey: "adapterPausedByUser") }
         set { UserDefaults.standard.set(newValue, forKey: "adapterPausedByUser") }
