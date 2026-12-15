@@ -19,7 +19,7 @@
 
 *Toggle · Store · Forget — sleep control from the menu bar.*
 
-[Getting Started](#-getting-started) · [How It Works](#-how-it-works) · [Usage](#-usage) · [Build](#-build-from-source) · [Architecture](#-architecture)
+[Getting Started](#-getting-started) · [How It Works](#-how-it-works) · [Usage](#-usage) · [Build](#build-from-source) · [Architecture](#-architecture)
 
 <img src="docs/images/screenshot-menu.png" width="420" alt="SteamPack menu"/>
 
@@ -63,7 +63,7 @@ SteamPack is a **lightweight macOS menu bar utility** that keeps your Mac awake 
 2. Open the DMG → drag **SteamPack** to **Applications**
 3. Launch SteamPack
 
-> **If macOS blocks it the first time:** SteamPack is not notarized by Apple, so the first launch may show a "cannot be opened" warning. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the SteamPack message. Or run `xattr -dr com.apple.quarantine /Applications/SteamPack.app` in Terminal.
+> **If macOS blocks it the first time:** SteamPack is not notarized by Apple, so the first launch may show a "cannot be opened" warning. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the SteamPack message (it appears after the first blocked launch, and macOS may ask for your password). Or run `xattr -dr com.apple.quarantine /Applications/SteamPack.app` in Terminal.
 
 ### Build from Source
 
@@ -107,7 +107,7 @@ The icon is the app icon's cup: the more steam, the more awake.
 
 ---
 
-## ⚙️ How It Works
+## 🔧 How It Works
 
 **Keep Awake** holds `PreventUserIdleDisplaySleep` and `PreventUserIdleSystemSleep` power assertions (the same ones `caffeinate -di` uses). **Keep Awake With Lid Closed** executes `sudo pmset -a disablesleep 1` (and `0` to undo) using the password stored in your macOS Keychain.
 

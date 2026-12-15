@@ -19,7 +19,7 @@
 
 *토글 · 저장 · 잊기 — 메뉴바에서 잠자기 제어.*
 
-[시작하기](#-시작하기) · [동작 원리](#-동작-원리) · [사용법](#-사용법) · [빌드](#-소스에서-빌드) · [아키텍처](#-아키텍처)
+[시작하기](#-시작하기) · [동작 원리](#-동작-원리) · [사용법](#-사용법) · [빌드](#소스에서-빌드) · [아키텍처](#-아키텍처)
 
 <img src="docs/images/screenshot-menu.png" width="420" alt="SteamPack 메뉴"/>
 
@@ -63,7 +63,7 @@ SteamPack은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 2. DMG 열기 → **SteamPack**을 **Applications**로 드래그
 3. SteamPack 실행
 
-> **처음 열 때 macOS가 막으면:** SteamPack은 Apple 공증(notarization)을 받지 않은 앱이라, 처음 실행할 때 "열 수 없음" 경고가 뜰 수 있습니다. **시스템 설정 → 개인정보 보호 및 보안**을 열고 아래쪽 SteamPack 안내 옆의 **그래도 열기**를 누르세요. 또는 터미널에서 `xattr -dr com.apple.quarantine /Applications/SteamPack.app` 을 실행하세요.
+> **처음 열 때 macOS가 막으면:** SteamPack은 Apple 공증(notarization)을 받지 않은 앱이라, 처음 실행할 때 "열 수 없음" 경고가 뜰 수 있습니다. **시스템 설정 → 개인정보 보호 및 보안**을 열고 아래쪽 SteamPack 안내 옆의 **그래도 열기**를 누르세요 (한 번 막힌 뒤에 나타나며, 암호를 물을 수 있습니다). 또는 터미널에서 `xattr -dr com.apple.quarantine /Applications/SteamPack.app` 을 실행하세요.
 
 ### 소스에서 빌드
 
@@ -107,7 +107,7 @@ open build/SteamPack.app
 
 ---
 
-## ⚙️ 동작 원리
+## 🔧 동작 원리
 
 **Keep Awake**는 `PreventUserIdleDisplaySleep`, `PreventUserIdleSystemSleep` 전원 assertion(`caffeinate -di`와 같은 것)을 잡습니다. **Keep Awake With Lid Closed**는 macOS Keychain에 저장된 비밀번호로 `sudo pmset -a disablesleep 1` (차단) 또는 `0` (허용) 명령어를 실행합니다.
 

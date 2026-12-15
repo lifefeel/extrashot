@@ -584,7 +584,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         SMAppService.mainApp.status == .enabled
     }
 
-
     @objc private func toggleLoginItem() {
         do {
             if isLoginItemEnabled {
