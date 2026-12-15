@@ -229,6 +229,12 @@ steampack/
 
 ---
 
+## 💖 후원
+
+SteamPack은 무료 오픈소스입니다. 아직 Apple 공증을 받지 않아서 처음 실행할 때 macOS가 경고를 보여줍니다. 공증을 받으려면 Apple 개발자 등록이 필요하고, 비용은 1년에 99달러입니다. SteamPack이 쓸모 있었다면 [GitHub에서 후원](https://github.com/sponsors/lifefeel)해 주세요. 이 비용을 채우는 데 쓰입니다.
+
+---
+
 ## 🙏 감사의 글
 
 오랫동안 [Caffeine](https://www.intelliscapesolutions.com/apps/caffeine)으로 Mac을 깨워 두며 잘 써 왔습니다. macOS 업데이트 뒤 한동안 Caffeine이 동작하지 않던 때가 있었는데, 그때 [KeepingYouAwake](https://github.com/newmarcel/KeepingYouAwake)를 알게 되어 오랫동안 매일 써 왔습니다.
