@@ -8,7 +8,7 @@
 
 # SteamPack
 
-<img src="capture.jpg" width="600" alt="SteamPack 스크린샷"/>
+<img src="docs/images/app-icon.png" width="160" alt="SteamPack 앱 아이콘"/>
 
 **클릭 한 번으로 Mac의 잠자기를 방지합니다.**
 
@@ -20,6 +20,8 @@
 *토글 · 저장 · 잊기 — 메뉴바에서 잠자기 제어.*
 
 [시작하기](#-시작하기) · [동작 원리](#-동작-원리) · [사용법](#-사용법) · [빌드](#-소스에서-빌드) · [아키텍처](#-아키텍처)
+
+<img src="docs/images/screenshot-menu.png" width="420" alt="SteamPack 메뉴"/>
 
 </div>
 
@@ -61,6 +63,8 @@ SteamPack은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 2. DMG 열기 → **SteamPack**을 **Applications**로 드래그
 3. SteamPack 실행
 
+> **처음 열 때 macOS가 막으면:** SteamPack은 Apple 공증(notarization)을 받지 않은 앱이라, 처음 실행할 때 "열 수 없음" 경고가 뜰 수 있습니다. **시스템 설정 → 개인정보 보호 및 보안**을 열고 아래쪽 SteamPack 안내 옆의 **그래도 열기**를 누르세요. 또는 터미널에서 `xattr -dr com.apple.quarantine /Applications/SteamPack.app` 을 실행하세요.
+
 ### 소스에서 빌드
 
 ```bash
@@ -94,12 +98,12 @@ open build/SteamPack.app
 
 | 아이콘 | 상태 | 의미 |
 |--------|------|------|
-| 빈 컵 | 꺼짐 | 평소처럼 잠듦 |
-| 컵 + 김 한 줄기 | Keep Awake | 덮개가 열린 동안 깨어 있음 |
-| 컵 + 김 세 줄기 | Lid Closed | 덮개를 닫아도 깨어 있음 |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off-light.png" height="20" alt="빈 컵"></picture> | 꺼짐 | 평소처럼 잠듦 |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-awake-dark.png"><img src="docs/images/menubar-awake-light.png" height="20" alt="김 한 줄기"></picture> | Keep Awake | 덮개가 열린 동안 깨어 있음 |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-lid-closed-dark.png"><img src="docs/images/menubar-lid-closed-light.png" height="20" alt="김 세 줄기"></picture> | Lid Closed | 덮개를 닫아도 깨어 있음 |
 | + 카운트다운 | 타이머 | **Keep Awake For** 남은 시간을 `MM:SS`로 표시 |
 
-<img src="timer.jpg" width="600" alt="예약 잠자기 타이머"/>
+<img src="docs/images/screenshot-timer.png" width="560" alt="Keep Awake For 하위 메뉴"/>
 
 ---
 
@@ -208,8 +212,7 @@ steampack/
 │   ├── icon-mask.swift        # 아이콘 판 모양 자르기 (make-icon.sh 가 사용)
 │   └── create-dmg.sh          # DMG 패키징 (hdiutil)
 ├── AppInfo.plist              # 앱 번들 설정
-├── capture.jpg                # 스크린샷
-├── timer.jpg                  # Keep Awake For 스크린샷
+├── docs/images/               # README 이미지 (앱 아이콘, 메뉴바 아이콘, 스크린샷)
 ├── README.md                  # English
 └── README_ko.md               # 한국어
 ```

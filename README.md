@@ -8,7 +8,7 @@
 
 # SteamPack
 
-<img src="capture.jpg" width="600" alt="SteamPack Screenshot"/>
+<img src="docs/images/app-icon.png" width="160" alt="SteamPack app icon"/>
 
 **Keep your Mac awake with a single click.**
 
@@ -20,6 +20,8 @@
 *Toggle · Store · Forget — sleep control from the menu bar.*
 
 [Getting Started](#-getting-started) · [How It Works](#-how-it-works) · [Usage](#-usage) · [Build](#-build-from-source) · [Architecture](#-architecture)
+
+<img src="docs/images/screenshot-menu.png" width="420" alt="SteamPack menu"/>
 
 </div>
 
@@ -61,6 +63,8 @@ SteamPack is a **lightweight macOS menu bar utility** that keeps your Mac awake 
 2. Open the DMG → drag **SteamPack** to **Applications**
 3. Launch SteamPack
 
+> **If macOS blocks it the first time:** SteamPack is not notarized by Apple, so the first launch may show a "cannot be opened" warning. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the SteamPack message. Or run `xattr -dr com.apple.quarantine /Applications/SteamPack.app` in Terminal.
+
 ### Build from Source
 
 ```bash
@@ -94,12 +98,12 @@ The icon is the app icon's cup: the more steam, the more awake.
 
 | Icon | State | Meaning |
 |------|-------|---------|
-| Empty cup | Off | Mac sleeps as usual |
-| Cup, one wisp of steam | Keep Awake | Awake while the lid is open |
-| Cup, three wisps of steam | Lid Closed | Awake even with the lid closed |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off-light.png" height="20" alt="Empty cup"></picture> | Off | Mac sleeps as usual |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-awake-dark.png"><img src="docs/images/menubar-awake-light.png" height="20" alt="One wisp of steam"></picture> | Keep Awake | Awake while the lid is open |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-lid-closed-dark.png"><img src="docs/images/menubar-lid-closed-light.png" height="20" alt="Three wisps of steam"></picture> | Lid Closed | Awake even with the lid closed |
 | + countdown | Timer | Remaining time of **Keep Awake For**, shown as `MM:SS` |
 
-<img src="timer.jpg" width="600" alt="Scheduled Sleep Timer"/>
+<img src="docs/images/screenshot-timer.png" width="560" alt="Keep Awake For submenu"/>
 
 ---
 
@@ -208,8 +212,7 @@ steampack/
 │   ├── icon-mask.swift        # Cuts out the icon plate (used by make-icon.sh)
 │   └── create-dmg.sh          # DMG packaging (hdiutil)
 ├── AppInfo.plist              # App bundle configuration
-├── capture.jpg                # Screenshot
-├── timer.jpg                  # Screenshot of Keep Awake For
+├── docs/images/               # README images (app icon, menu bar icons, screenshots)
 ├── README.md                  # English
 └── README_ko.md               # 한국어
 ```

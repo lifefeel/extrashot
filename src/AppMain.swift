@@ -452,7 +452,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(NSMenuItem.separator())
 
-        loginItemMenuItem = NSMenuItem(title: loginItemText(), action: #selector(toggleLoginItem), keyEquivalent: "")
+        loginItemMenuItem = NSMenuItem(title: "Start at Login", action: #selector(toggleLoginItem), keyEquivalent: "")
         loginItemMenuItem.target = self
         menu.addItem(loginItemMenuItem)
 
@@ -501,7 +501,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         turnOffMenuItem.isHidden = level == .off
         keepAwakeMenuItem.state = level == .awake ? .on : .off
         lidClosedMenuItem.state = level == .lidClosed ? .on : .off
-        loginItemMenuItem.title = loginItemText()
+        loginItemMenuItem.state = isLoginItemEnabled ? .on : .off
         for item in batteryGuardItems {
             item.state = item.tag == PowerGuard.batteryThreshold ? .on : .off
         }
@@ -584,9 +584,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         SMAppService.mainApp.status == .enabled
     }
 
-    private func loginItemText() -> String {
-        isLoginItemEnabled ? "✓ Start at Login" : "  Start at Login"
-    }
 
     @objc private func toggleLoginItem() {
         do {
