@@ -8,6 +8,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // Menu items that need updating
     private var statusMenuItem: NSMenuItem!
+    private var turnOffMenuItem: NSMenuItem!
     private var keepAwakeMenuItem: NSMenuItem!
     private var lidClosedMenuItem: NSMenuItem!
     private var scheduledMenuItem: NSMenuItem!
@@ -371,6 +372,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(NSMenuItem.separator())
 
+        // Shown only while awake, so there is a plain way back to normal sleep.
+        turnOffMenuItem = NSMenuItem(title: "Turn Off", action: #selector(turnOff), keyEquivalent: "")
+        turnOffMenuItem.target = self
+        menu.addItem(turnOffMenuItem)
+
         keepAwakeMenuItem = NSMenuItem(title: "Keep Awake", action: #selector(toggleKeepAwake), keyEquivalent: "k")
         keepAwakeMenuItem.target = self
         menu.addItem(keepAwakeMenuItem)
@@ -500,6 +506,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             disabledBy = nil
         }
         statusMenuItem.title = statusText()
+        turnOffMenuItem.isHidden = level == .off
         keepAwakeMenuItem.state = level == .awake ? .on : .off
         lidClosedMenuItem.state = level == .lidClosed ? .on : .off
         loginItemMenuItem.title = loginItemText()
@@ -681,6 +688,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .failed(let error):
             showError("The timer ended, but sleep could not be re-enabled.\n\npmset failed: \(error)")
         }
+    }
+
+    @objc private func turnOff() {
+        chooseLevel(.off)
     }
 
     @objc private func toggleKeepAwake() {

@@ -86,7 +86,7 @@ To regenerate the app icon after editing `resources/AppIcon.svg` or `resources/A
 | **Change password** | Menu → **Change Password** |
 | **Quit** | Menu → **Quit** (`⌘Q`) |
 
-In the menu, **Keep Awake** (`⌘K`) and **Keep Awake With Lid Closed** (`⌘T`) work like radio buttons: choosing one switches to it, choosing the checked one turns it off. **Keep Awake For** keeps the current level (Keep Awake if nothing is on) for a set time.
+In the menu, **Keep Awake** (`⌘K`) and **Keep Awake With Lid Closed** (`⌘T`) work like radio buttons: choosing one switches to it, choosing the checked one turns it off. While either is on, **Turn Off** appears above them. **Keep Awake For** keeps the current level (Keep Awake if nothing is on) for a set time.
 
 ### Menu Bar Icons
 

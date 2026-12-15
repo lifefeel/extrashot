@@ -86,7 +86,7 @@ open build/SteamPack.app
 | **비밀번호 변경** | 메뉴 → **Change Password** |
 | **종료** | 메뉴 → **Quit** (`⌘Q`) |
 
-메뉴의 **Keep Awake** (`⌘K`)와 **Keep Awake With Lid Closed** (`⌘T`)는 라디오 버튼처럼 동작합니다: 고르면 그 단계로 바뀌고, 체크된 것을 다시 고르면 꺼집니다. **Keep Awake For**는 현재 단계(아무것도 안 켜져 있으면 Keep Awake)를 정한 시간 동안 유지합니다.
+메뉴의 **Keep Awake** (`⌘K`)와 **Keep Awake With Lid Closed** (`⌘T`)는 라디오 버튼처럼 동작합니다: 고르면 그 단계로 바뀌고, 체크된 것을 다시 고르면 꺼집니다. 어느 하나가 켜져 있으면 그 위에 **Turn Off** 항목이 나타납니다. **Keep Awake For**는 현재 단계(아무것도 안 켜져 있으면 Keep Awake)를 정한 시간 동안 유지합니다.
 
 ### 메뉴바 아이콘
 
