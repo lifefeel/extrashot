@@ -229,6 +229,12 @@ steampack/
 
 ---
 
+## 💖 Support
+
+SteamPack is free and open source. It is not notarized by Apple yet, which is why macOS warns on the first launch. Notarizing needs an Apple Developer membership, which costs US$99 a year. If SteamPack is useful to you, [sponsoring on GitHub](https://github.com/sponsors/lifefeel) helps cover it.
+
+---
+
 ## 🙏 Acknowledgements
 
 For years I kept my Mac awake with [Caffeine](https://www.intelliscapesolutions.com/apps/caffeine). When a macOS update stopped it from working for a while, I found [KeepingYouAwake](https://github.com/newmarcel/KeepingYouAwake), and it became part of my daily setup for a long time.
