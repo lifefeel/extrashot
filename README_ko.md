@@ -167,14 +167,16 @@ Lid Closed 단계에서 덮개가 닫혀 있으면 바로 잠들게 합니다. �
 `disablesleep` 값은 macOS에 저장되어 앱을 종료하거나 재부팅해도 남습니다. 맥이 실수로 계속 깨어 있지 않도록 SteamPack은:
 
 - **종료할 때 잠자기를 다시 켭니다.** 실패하면 종료할지 먼저 묻습니다.
-- **부팅 시 복구 서비스를 설치합니다.** `/Library/LaunchDaemons/com.steampack.reset-sleep.plist`가 부팅할 때마다 `pmset -a disablesleep 0`을 실행합니다. SteamPack이 실행되지 않아도 크래시·전원 꺼짐 후에 복구됩니다. 설치할 때 macOS가 "백그라운드 항목이 추가됨" 알림을 띄울 수 있습니다.
+- **부팅 시 복구 서비스를 설치합니다.** `/Library/LaunchDaemons/com.lifefeel.steampack.reset-sleep.plist`가 부팅할 때마다 `pmset -a disablesleep 0`을 실행합니다. SteamPack이 실행되지 않아도 크래시·전원 꺼짐 후에 복구됩니다. 설치할 때 macOS가 "백그라운드 항목이 추가됨" 알림을 띄울 수 있습니다.
 - **실행할 때 남은 값을 알려줍니다.** 잠자기가 꺼진 채로 남아 있으면 다시 켤지 묻습니다.
 
 앱을 지운 뒤 부팅 시 복구 서비스를 없애려면:
 
 ```bash
-sudo rm /Library/LaunchDaemons/com.steampack.reset-sleep.plist
+sudo rm /Library/LaunchDaemons/com.lifefeel.steampack.reset-sleep.plist
 ```
+
+1.5 이하 버전은 `com.steampack.reset-sleep.plist`를 썼습니다. 새 버전은 자기 것을 설치할 때 옛 파일을 지웁니다.
 
 ---
 
@@ -210,7 +212,7 @@ steampack/
 
 ## 🔒 보안
 
-- 비밀번호는 **macOS Keychain**에만 저장 (`com.steampack.sudo`)
+- 비밀번호는 **macOS Keychain**에만 저장 (`com.lifefeel.steampack.sudo`)
 - 비밀번호는 **stdin 파이프**로 sudo에 전달 — 프로세스 목록에 노출 안됨
 - 인증 실패 시 비밀번호 재입력 요청
 - Ad-hoc 코드 서명

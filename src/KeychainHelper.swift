@@ -2,8 +2,10 @@ import Foundation
 import Security
 
 struct KeychainHelper {
-    static let service = "com.steampack.sudo"
+    static let service = "com.lifefeel.steampack.sudo"
     static let account = "sudo-password"
+    /// The service name up to 1.5. `load()` moves a password found there to `service`.
+    static let legacyService = "com.steampack.sudo"
 
     @discardableResult
     static func save(password: String) -> Bool {
@@ -25,6 +27,19 @@ struct KeychainHelper {
     }
 
     static func load() -> String? {
+        if let password = load(service: service) { return password }
+        guard let password = load(service: legacyService) else { return nil }
+        if save(password: password) {
+            SecItemDelete([
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: legacyService,
+                kSecAttrAccount as String: account,
+            ] as CFDictionary)
+        }
+        return password
+    }
+
+    private static func load(service: String) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
