@@ -48,7 +48,7 @@ ExtraShot은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 - **안전한 비밀번호 저장** — sudo 비밀번호를 macOS Keychain에 저장
 - **전원 어댑터 연동** — 어댑터를 꽂으면 자동으로 깨어 있고, 뽑으면 덮개를 닫았을 때 잠들도록 낮춤(선택)
 - **배터리 지킴이** — 배터리 부족·과열 시 다시 잠들 수 있게 되돌림
-- **깨어 있는 채로 남지 않음** — 종료할 때와 부팅할 때마다 잠자기를 되돌림 (크래시·전원 꺼짐 포함)
+- **잠자기 복구** — 종료할 때 잠자기 복구를 시도하고 덮개 닫힘 유지 모드를 켤 때 부팅 복구 서비스를 설치
 - **제로 풋프린트** — 도크 아이콘 없음, 창 없음, 메뉴바 아이콘만
 - **Universal Binary** — Apple Silicon과 Intel 네이티브 지원
 - **의존성 없음** — 순수 AppKit, 서드파티 라이브러리 불필요
@@ -197,7 +197,7 @@ flowchart TB
 
 Lid Closed 단계에서 덮개가 닫혀 있으면 바로 잠들게 합니다. 이미 위 조건에 해당하거나, 어댑터를 뽑은 상태에서 Keep Awake With Lid Closed를 고르면 켜지 않고 이유를 알려줍니다.
 
-### 잠자기는 항상 복구됩니다
+### 잠자기 복구
 
 `disablesleep` 값은 macOS에 저장되어 앱을 종료하거나 재부팅해도 남습니다. 맥이 실수로 계속 깨어 있지 않도록 ExtraShot은:
 
@@ -205,7 +205,17 @@ Lid Closed 단계에서 덮개가 닫혀 있으면 바로 잠들게 합니다. �
 - **부팅 시 복구 서비스를 설치합니다.** `/Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist`가 부팅할 때마다 `pmset -a disablesleep 0`을 실행합니다. ExtraShot이 실행되지 않아도 크래시·전원 꺼짐 후에 복구됩니다. 설치할 때 macOS가 "백그라운드 항목이 추가됨" 알림을 띄울 수 있습니다.
 - **실행할 때 남은 값을 알려줍니다.** 잠자기가 꺼진 채로 남아 있으면 다시 켤지 묻습니다.
 
-앱을 지운 뒤 부팅 시 복구 서비스를 없애려면:
+### Recovery & Privacy
+
+앱을 삭제하기 전에 **Recovery & Privacy** 메뉴에서 아래 순서로 진행하세요. 각 작업 전에 확인 창이 열립니다.
+
+1. **Restore System Sleep**은 Keep Awake와 타이머를 종료합니다. 잠자기가 차단됐거나 상태를 확인할 수 없으면 sudo로 다른 도구가 남긴 설정까지 포함해 시스템 전체의 잠자기를 허용합니다. 즉시 잠자기를 강제하지는 않습니다.
+2. **Remove Boot Reset Service**는 모든 사용자에게 적용되는 ExtraShot의 부팅 복구 파일을 제거합니다. 다음 부팅부터 복구 서비스가 실행되지 않습니다. 덮개 닫힘 유지 모드를 다시 켜면 재설치합니다. 서비스를 확인할 수 없으면 이 모드를 켜지 않습니다.
+3. **Forget Saved Password**는 로그인 Keychain에서 ExtraShot 항목을 삭제합니다. Mac 계정 비밀번호는 그대로입니다.
+
+마지막 두 작업은 잠자기가 허용된 상태인지 다시 확인한 후에만 진행합니다. 두 작업 모두 **When Plugged In**이 덮개 닫힘 유지 모드라면 **Do Nothing**으로 변경합니다. 다른 어댑터 설정은 유지합니다. 복구에 필요한 비밀번호는 저장된 값을 사용하거나 한 번만 입력받아 저장하지 않습니다. **Change Password**와 덮개 닫힘 유지 모드 설정 시에는 Keychain에 저장합니다.
+
+이미 앱을 지웠다면 다음 명령으로 부팅 시 복구 서비스를 제거할 수 있습니다.
 
 ```bash
 sudo rm /Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist
