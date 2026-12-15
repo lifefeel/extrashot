@@ -228,11 +228,19 @@ steampack/
 
 ---
 
+## 🙏 감사의 글
+
+오랫동안 [Caffeine](https://www.intelliscapesolutions.com/apps/caffeine)으로 Mac을 깨워 두며 잘 써 왔습니다. macOS 업데이트 뒤 한동안 Caffeine이 동작하지 않던 때가 있었는데, 그때 [KeepingYouAwake](https://github.com/newmarcel/KeepingYouAwake)를 알게 되어 오랫동안 매일 써 왔습니다.
+
+그러다 덮개를 닫아도 Mac을 깨워 두려고 SteamPack을 쓰게 되었고, [tykimos/steampack](https://github.com/tykimos/steampack)에서 시작한 이 앱을 한동안 KeepingYouAwake와 함께 썼습니다. 두 앱이 하는 일이 많이 겹치다 보니, 하나로 합쳐 개발하게 되었습니다.
+
+SteamPack은 이 앱들의 아이디어 위에 서 있습니다. 이 앱들을 만든 분들과 SteamPack에 영향을 준 모든 분들께 감사드립니다.
+
+---
+
 ## 📄 라이선스
 
 MIT License — 자세한 내용은 [LICENSE](LICENSE)를 참조하세요.
-
-SteamPack은 [tykimos/steampack](https://github.com/tykimos/steampack)의 포크로 시작했고, 지금은 따로 개발하고 있습니다.
 
 <div align="center">
 

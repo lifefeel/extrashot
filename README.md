@@ -228,11 +228,19 @@ steampack/
 
 ---
 
+## 🙏 Acknowledgements
+
+For years I kept my Mac awake with [Caffeine](https://www.intelliscapesolutions.com/apps/caffeine). When a macOS update stopped it from working for a while, I found [KeepingYouAwake](https://github.com/newmarcel/KeepingYouAwake), and it became part of my daily setup for a long time.
+
+Later I started using SteamPack, which began as [tykimos/steampack](https://github.com/tykimos/steampack), to keep my Mac awake even with the lid closed. For a while I ran it side by side with KeepingYouAwake. The two did so much of the same job that I decided to bring them together in one app.
+
+SteamPack stands on the ideas of these apps. Thank you to everyone who built them and to everyone who helped shape this one.
+
+---
+
 ## 📄 License
 
 MIT License — see [LICENSE](LICENSE) for details.
-
-SteamPack started as a fork of [tykimos/steampack](https://github.com/tykimos/steampack) and is now developed separately.
 
 <div align="center">
 
