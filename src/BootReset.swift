@@ -23,6 +23,16 @@ enum BootReset {
         FileManager.default.contents(atPath: plistPath) == plistData
     }
 
+    static var exists: Bool { FileManager.default.fileExists(atPath: plistPath) }
+
+    /// The job only runs once at boot. Removing the plist prevents future runs.
+    static func remove(password: String) -> SleepToggle.ToggleResult {
+        guard isInstalled else {
+            return .failed("The boot reset file is missing or has unexpected contents.")
+        }
+        return SleepToggle.runSudo(["/bin/rm", plistPath], password: password)
+    }
+
     /// Writes the plist into /Library/LaunchDaemons. launchd loads it at the next boot.
     /// It is deliberately not loaded now: RunAtLoad would re-enable sleep immediately.
     ///

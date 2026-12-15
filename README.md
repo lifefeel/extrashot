@@ -48,7 +48,7 @@ ExtraShot is a **lightweight macOS menu bar utility** that keeps your Mac awake 
 - **Secure password storage** — sudo password stored in macOS Keychain
 - **Power Adapter** — Keep the Mac awake automatically when the adapter is connected, and (optionally) stop keeping it awake with the lid closed when unplugged
 - **Battery Guard** — Lets the Mac sleep again when the battery runs low or the Mac overheats
-- **Never stuck awake** — Sleep is re-enabled on quit and at every boot, even after a crash or power loss
+- **Sleep recovery** — ExtraShot attempts to restore sleep on quit and installs a boot reset when enabling lid-closed mode
 - **Zero footprint** — No dock icon, no window, just a menu bar icon
 - **Universal Binary** — Runs natively on Apple Silicon and Intel
 - **No dependencies** — Pure AppKit, no third-party libraries
@@ -197,7 +197,7 @@ It also steps Keep Awake With Lid Closed down to Keep Awake when **the adapter i
 
 If the lid is closed (at the Lid Closed level), ExtraShot also puts the Mac to sleep right away. If one of these already applies, or the adapter is unplugged and you choose Keep Awake With Lid Closed, ExtraShot explains why instead of turning it on.
 
-### Sleep is always restored
+### Sleep recovery
 
 `disablesleep` is saved by macOS and survives quitting and restarting. So that a Mac never stays awake by accident, ExtraShot:
 
@@ -205,7 +205,17 @@ If the lid is closed (at the Lid Closed level), ExtraShot also puts the Mac to s
 - **Installs a boot-time reset** at `/Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist`, which runs `pmset -a disablesleep 0` at every startup. It covers crashes and power loss, even when ExtraShot is not running. macOS may show a "Background Items Added" notice when it is installed.
 - **Warns at launch** if sleep was left disabled, and offers to re-enable it.
 
-To remove the boot-time reset after deleting the app:
+### Recovery & Privacy
+
+Before uninstalling, open **Recovery & Privacy** and use these actions in order. Each asks for confirmation.
+
+1. **Restore System Sleep** stops Keep Awake and its timer. If sleep is disabled or its status is unknown, it uses sudo to allow sleep system-wide, including settings left by other tools. It does not force immediate sleep.
+2. **Remove Boot Reset Service** removes ExtraShot’s startup file for all users. The next boot will skip this reset. Enabling lid-closed mode again reinstalls it. If ExtraShot cannot verify the service, it will not enable lid-closed mode.
+3. **Forget Saved Password** deletes ExtraShot’s login Keychain entry. Your Mac account password stays unchanged.
+
+The last two actions require a fresh check confirming sleep is enabled. Both switch **When Plugged In** from lid-closed mode to **Do Nothing** if needed. Other adapter choices stay unchanged. Recovery uses the saved password when needed or asks for a one-time password without saving it. **Change Password** and setting up lid-closed mode save the password in Keychain.
+
+If you already deleted the app, remove the boot-time reset manually:
 
 ```bash
 sudo rm /Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist

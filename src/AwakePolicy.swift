@@ -10,6 +10,9 @@ struct SleepStatus {
         if value != .unknown { needsRestore = value == .disabled }
     }
 
+    /// Never discard a recovery mechanism on a stale or failed read.
+    var allowsCleanup: Bool { reading == .enabled }
+
     static func parse(_ output: String) -> Reading {
         var result: Reading?
         for line in output.split(whereSeparator: \.isNewline) {
@@ -44,6 +47,10 @@ enum AwakePolicy {
                             owned: Bool, paused: Bool) -> AwakeLevel? {
         guard current.rawValue > limit.rawValue else { return nil }
         return owned && !paused ? limit : .off
+    }
+
+    static func afterCleanup(plugInLevel: AwakeLevel) -> AwakeLevel {
+        plugInLevel == .lidClosed ? .off : plugInLevel
     }
 
     static func pauseAdapter(after target: AwakeLevel, onAdapter: Bool) -> Bool {

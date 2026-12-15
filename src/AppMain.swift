@@ -53,9 +53,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var timerEndDate: Date?
     private var countdownTimer: Timer?
 
-    // Show the boot-reset install error once per launch, not on every attempt.
-    private var didReportBootResetFailure = false
-
     // Set by Quit in the menu, which has already restored sleep or been told to quit anyway.
     private var didRestoreSleepForQuit = false
 
@@ -71,8 +68,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setupMenu()
         updateIcon()
 
-        // The password is asked for when Keep Awake With Lid Closed is first used.
-        ensureBootReset()
+        // A missing reset may be intentional. Install only when enabling lid-closed mode.
         offerToRestoreLeftoverSetting()
 
         powerMonitor = PowerMonitor { [weak self] in self?.powerChanged() }
@@ -204,16 +200,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let password = KeychainHelper.load() else {
             return "\(failure): no password is saved. Use Change Password, then choose Keep Awake With Lid Closed from the menu."
         }
-        let bootResetError = installBootResetIfNeeded()  // no alert inside a guard pass
+        if let error = bootResetError(password: password) { return error }
         switch sleepToggle.setDisableSleep(true, password: password) {
         case .success:
             keepAwake.deactivate()  // not needed at this level
             adapterTookOver()
-            return bootResetError
+            return nil
         case .wrongPassword:
-            return joined("\(failure): the saved password is incorrect. Use Change Password, then choose Keep Awake With Lid Closed from the menu.", bootResetError)
+            return "\(failure): the saved password is incorrect. Use Change Password, then choose Keep Awake With Lid Closed from the menu."
         case .failed(let error):
-            return joined("\(failure).\n\npmset failed: \(error)", bootResetError)
+            return "\(failure).\n\npmset failed: \(error)"
         }
     }
 
@@ -221,10 +217,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func adapterTookOver() {
         disabledBy = .adapter
         cancelScheduledSleep()
-    }
-
-    private func joined(_ message: String, _ extra: String?) -> String {
-        extra.map { "\(message)\n\n\($0)" } ?? message
     }
 
     /// Lowers the level to what a PowerGuard reason allows: an unplugged adapter steps Keep
@@ -294,21 +286,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return ("Sleep re-enabled", "\(reason.message) Sleep was re-enabled to protect your Mac.")
     }
 
-    /// Installs the boot-time reset (see BootReset) if it is missing or outdated.
-    private func ensureBootReset() {
-        if let message = installBootResetIfNeeded() {
-            showError(message)
+    private func bootResetError(password: String) -> String? {
+        if BootReset.isInstalled { return nil }
+        if BootReset.exists { return "The boot reset file has unexpected contents. ExtraShot left it unchanged." }
+        switch BootReset.install(password: password) {
+        case .success:
+            return BootReset.isInstalled ? nil : "Could not verify the boot reset service."
+        case .wrongPassword:
+            return "Could not install the boot reset service. Use Change Password and retry."
+        case .failed(let error):
+            return "Could not install the boot reset service.\n\n\(error)"
         }
-    }
-
-    /// Like ensureBootReset, but returns the error to show instead of showing it.
-    private func installBootResetIfNeeded() -> String? {
-        guard !BootReset.isInstalled, let password = KeychainHelper.load() else { return nil }
-        if case .failed(let error) = BootReset.install(password: password), !didReportBootResetFailure {
-            didReportBootResetFailure = true
-            return "Could not install the boot-time sleep reset. If your Mac shuts down while sleep is disabled, it will stay awake after restarting.\n\n\(error)"
-        }
-        return nil
     }
 
     /// Sleep disabled at launch means no running ExtraShot owns the setting:
@@ -383,13 +371,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// unless reportErrors is false because the caller reports the failure itself.
     @discardableResult
     private func setSleepDisabled(_ disable: Bool, reportErrors: Bool = true) -> Bool {
-        if disable {
-            ensureBootReset()
-        }
         for attempt in 0..<2 {
             let canRetry = attempt == 0
             guard let password = KeychainHelper.load() else {
                 if canRetry && promptPassword() { continue }
+                return false
+            }
+            if disable, let error = bootResetError(password: password) {
+                if reportErrors { showError(error) }
                 return false
             }
             switch sleepToggle.setDisableSleep(disable, password: password) {
@@ -511,6 +500,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let changePwItem = NSMenuItem(title: "Change Password", action: #selector(changePassword), keyEquivalent: "")
         changePwItem.target = self
         menu.addItem(changePwItem)
+
+        let recovery = NSMenuItem(title: "Recovery & Privacy", action: nil, keyEquivalent: "")
+        let controls = NSMenu()
+        for (title, action) in [("Restore System Sleep…", #selector(restoreSystemSleep)),
+                                ("Forget Saved Password…", #selector(forgetPassword)),
+                                ("Remove Boot Reset Service…", #selector(removeBootReset))] {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            controls.addItem(item)
+        }
+        recovery.submenu = controls
+        menu.addItem(recovery)
 
         let quitItem = NSMenuItem(title: "Quit", action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
@@ -781,6 +782,94 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private func confirmRecovery(_ title: String, message: String) -> Bool {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = title + "?"
+        alert.informativeText = message
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: title)
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    /// Cleanup can also run after forgetting the password. Never save a one-time entry.
+    private func runRecovery(_ operation: (String) -> SleepToggle.ToggleResult) -> Bool {
+        var password = KeychainHelper.load()
+        while true {
+            guard let value = password ?? PasswordPrompt.show(
+                message: "Enter your administrator password for this operation only. It will not be saved."
+            ) else { return false }
+            switch operation(value) {
+            case .success: return true
+            case .wrongPassword:
+                if password == nil { showError("Incorrect password. Please try again.") }
+                password = nil
+            case .failed(let error):
+                showError(error)
+                return false
+            }
+        }
+    }
+
+    @objc private func restoreSystemSleep() {
+        guard !isEnforcing, !isUserChangingLevel, !isQuitting else { return }
+        userChangeDepth += 1
+        defer {
+            updateMenu()
+            userChangeFinished()
+        }
+        guard confirmRecovery("Restore System Sleep", message:
+            "Stop Keep Awake and its timer. If sleep is disabled or cannot be verified, ExtraShot will use sudo to allow system sleep, even if another app disabled it. Your Mac may then sleep.") else { return }
+        sleepToggle.refresh()
+        if !sleepToggle.status.allowsCleanup {
+            guard runRecovery({ sleepToggle.setDisableSleep(false, password: $0) }) else { return }
+        }
+        chooseLevel(.off)
+        sleepToggle.refresh()
+        if !sleepToggle.status.allowsCleanup {
+            showError("Could not confirm that system sleep is enabled. Reopen the menu to check.")
+        }
+    }
+
+    @objc private func forgetPassword() { cleanUp(removeService: false) }
+    @objc private func removeBootReset() { cleanUp(removeService: true) }
+
+    private func cleanUp(removeService: Bool) {
+        guard !isEnforcing, !isUserChangingLevel, !isQuitting else { return }
+        userChangeDepth += 1
+        defer {
+            updateMenu()
+            userChangeFinished()
+        }
+        if removeService && !BootReset.exists {
+            showInfo(title: "No boot reset service", message: "The service file is already absent.")
+            return
+        }
+        let title = removeService ? "Remove Boot Reset Service" : "Forget Saved Password"
+        let message = removeService
+            ? "Use sudo to remove ExtraShot’s system-wide startup reset. This affects all users. Using lid-closed mode again reinstalls it. Your saved password stays in Keychain."
+            : "Delete only ExtraShot’s password from your login Keychain. Your Mac password and boot reset service will stay unchanged."
+        let note = PowerGuard.plugInLevel == .lidClosed
+            ? " Automatic lid-closed mode on power connection will be turned off." : ""
+        guard confirmRecovery(title, message: message + note) else { return }
+        sleepToggle.refresh()
+        guard sleepToggle.status.allowsCleanup else {
+            showError("Restore System Sleep first. ExtraShot must confirm that sleep is enabled before continuing.")
+            return
+        }
+        if removeService {
+            guard runRecovery(BootReset.remove) else { return }
+        } else if !KeychainHelper.delete() {
+            showError("Could not remove the saved password from Keychain.")
+            return
+        }
+        PowerGuard.plugInLevel = AwakePolicy.afterCleanup(plugInLevel: PowerGuard.plugInLevel)
+        showInfo(title: removeService ? "Boot reset service removed" : "No saved password",
+                 message: removeService ? "The service will not run at the next boot." :
+                    "ExtraShot will ask for a password next time you enable lid-closed mode.")
+    }
+
     @objc private func changePassword() {
         promptPassword(message: "Enter new sudo password")
     }
@@ -870,11 +959,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Menu bar (accessory) apps are not frontmost, so the dialog would open behind other windows.
         NSApp.activate(ignoringOtherApps: true)
         var message = message
-        while let pw = PasswordPrompt.show(message: message) {
+        let notice = "ExtraShot saves this administrator password in your login Keychain. Lid-closed mode uses sudo to change system sleep and install a reset service that runs at every boot. Keep Awake needs no password."
+        while let pw = PasswordPrompt.show(message: message + "\n\n" + notice) {
             switch sleepToggle.verifyPassword(pw) {
             case .success:
-                KeychainHelper.save(password: pw)
-                ensureBootReset()
+                guard KeychainHelper.save(password: pw) else {
+                    showError("Could not save the password in Keychain.")
+                    return false
+                }
                 return true
             case .wrongPassword:
                 message = "Incorrect password. Please try again."
@@ -902,7 +994,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         alert.messageText = "Error"
         alert.informativeText = message
         alert.alertStyle = .critical
-        alert.addButton(withTitle: "확인")
+        alert.addButton(withTitle: "OK")
         alert.runModal()
     }
 }
