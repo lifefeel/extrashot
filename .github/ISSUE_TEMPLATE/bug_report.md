@@ -15,7 +15,7 @@ labels: bug
 2.
 
 **Environment**
-- SteamPack version (Finder → SteamPack.app → Get Info):
+- Extra Shot version (Finder → Extra Shot.app → Get Info):
 - macOS version:
 - Mac (Apple Silicon or Intel, laptop or desktop):
 - Awake level in use (Keep Awake / Keep Awake With Lid Closed):

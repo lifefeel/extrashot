@@ -24,9 +24,9 @@ enum MenuBarIcon {
 
     private static func description(of level: AwakeLevel) -> String {
         switch level {
-        case .off: return "SteamPack: Sleep Enabled"
-        case .awake: return "SteamPack: Keep Awake"
-        case .lidClosed: return "SteamPack: Keep Awake With Lid Closed"
+        case .off: return "Extra Shot: Sleep Enabled"
+        case .awake: return "Extra Shot: Keep Awake"
+        case .lidClosed: return "Extra Shot: Keep Awake With Lid Closed"
         }
     }
 

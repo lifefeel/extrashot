@@ -52,7 +52,7 @@ enum PowerGuard {
         set { UserDefaults.standard.set(newValue, forKey: "onlyWhilePluggedIn") }
     }
 
-    /// Set when the user turns SteamPack off while plugged in (Turn Off, unchecking the level,
+    /// Set when the user turns Extra Shot off while plugged in (Turn Off, unchecking the level,
     /// or a Keep Awake For timer ending): connecting the adapter then turns nothing on, until
     /// the user turns a level on again. Kept across launches, so Start at Login does not undo it.
     static var adapterPausedByUser: Bool {
@@ -75,17 +75,19 @@ enum PowerGuard {
         if defaults.object(forKey: "plugInLevel") == nil {
             plugInLevel = defaults.bool(forKey: "disableOnPlugIn") ? .lidClosed : .off
         }
-        // The old key is left alone so going back to 1.5 keeps its setting.
+        // The old key is left alone; SteamPack 1.5 still reads it.
     }
 
-    /// Before 1.6 the app's identifier was com.steampack.app, so its settings live in that
-    /// domain. Copy them once; the old domain is left as it is for going back to 1.5.
+    /// Under its old name, SteamPack, the app's identifier was com.lifefeel.steampack, so its
+    /// settings live in that domain. Copy them once; the old domain is left as it is for
+    /// going back to SteamPack.
     private static func migrateLegacyDefaults(_ defaults: UserDefaults) {
         let doneKey = "migratedLegacyDefaults"
         guard !defaults.bool(forKey: doneKey) else { return }
-        let legacy = defaults.persistentDomain(forName: "com.steampack.app") ?? [:]
+        let legacy = defaults.persistentDomain(forName: "com.lifefeel.steampack") ?? [:]
         // The status item's position in the menu bar is kept by AppKit under "NSStatusItem …".
-        let keys = ["batteryGuardThreshold", "onlyWhilePluggedIn", "plugInLevel", "disableOnPlugIn"]
+        let keys = ["batteryGuardThreshold", "onlyWhilePluggedIn", "plugInLevel", "adapterPausedByUser",
+                    "disableOnPlugIn"]
             + legacy.keys.filter { $0.hasPrefix("NSStatusItem") }
         for key in keys where defaults.object(forKey: key) == nil {
             if let value = legacy[key] { defaults.set(value, forKey: key) }

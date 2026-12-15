@@ -6,9 +6,9 @@
 
 <div align="center">
 
-# SteamPack
+# Extra Shot
 
-<img src="docs/images/app-icon.png" width="160" alt="SteamPack 앱 아이콘"/>
+<img src="docs/images/app-icon.png" width="160" alt="Extra Shot 앱 아이콘"/>
 
 **클릭 한 번으로 Mac의 잠자기를 방지합니다.**
 
@@ -21,7 +21,7 @@
 
 [시작하기](#-시작하기) · [동작 원리](#-동작-원리) · [사용법](#-사용법) · [빌드](#소스에서-빌드) · [아키텍처](#-아키텍처)
 
-<img src="docs/images/screenshot-menu.png" width="420" alt="SteamPack 메뉴"/>
+<img src="docs/images/screenshot-menu.png" width="420" alt="Extra Shot 메뉴"/>
 
 </div>
 
@@ -29,12 +29,12 @@
 
 ## 이게 뭔가요?
 
-SteamPack은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메뉴바 유틸리티**입니다. 두 단계가 있습니다:
+Extra Shot은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메뉴바 유틸리티**입니다. 두 단계가 있습니다:
 
 - **Keep Awake** — 덮개가 열린 동안 잠들지 않습니다 (`caffeinate -di`와 같은 방식). 비밀번호가 필요 없고, 앱이 꺼지면 macOS가 자동으로 해제합니다.
 - **Keep Awake With Lid Closed** — 덮개를 닫아도 잠들지 않습니다. 내부적으로 `sudo pmset -a disablesleep 1`을 실행합니다. 더 이상 터미널에서 긴 명령어를 입력할 필요가 없습니다.
 
-> **왜 "SteamPack"?** — 뜨거운 커피에서 김이 피어오르듯, SteamPack은 Mac이 잠들지 않고 깨어 있게 합니다. 컵에 김이 많을수록 더 깨어 있다는 뜻입니다.
+> **왜 "Extra Shot"?** — 조금 더 버텨야 할 때 카페에서 "샷 추가"를 하듯, Extra Shot은 클릭 한 번으로 Mac이 잠들지 않고 깨어 있게 합니다. 컵에 김이 많을수록 더 깨어 있다는 뜻입니다.
 
 ---
 
@@ -59,19 +59,19 @@ SteamPack은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 
 ### DMG 다운로드
 
-1. [Releases](../../releases)에서 `SteamPack.dmg` 다운로드
-2. DMG 열기 → **SteamPack**을 **Applications**로 드래그
-3. SteamPack 실행
+1. [Releases](../../releases)에서 `ExtraShot.dmg` 다운로드
+2. DMG 열기 → **Extra Shot**을 **Applications**로 드래그
+3. Extra Shot 실행
 
-> **처음 열 때 macOS가 막으면:** SteamPack은 Apple 공증(notarization)을 받지 않은 앱이라, 처음 실행할 때 "열 수 없음" 경고가 뜰 수 있습니다. **시스템 설정 → 개인정보 보호 및 보안**을 열고 아래쪽 SteamPack 안내 옆의 **그래도 열기**를 누르세요 (한 번 막힌 뒤에 나타나며, 암호를 물을 수 있습니다). 또는 터미널에서 `xattr -dr com.apple.quarantine /Applications/SteamPack.app` 을 실행하세요.
+> **처음 열 때 macOS가 막으면:** Extra Shot은 Apple 공증(notarization)을 받지 않은 앱이라, 처음 실행할 때 "열 수 없음" 경고가 뜰 수 있습니다. **시스템 설정 → 개인정보 보호 및 보안**을 열고 아래쪽 Extra Shot 안내 옆의 **그래도 열기**를 누르세요 (한 번 막힌 뒤에 나타나며, 암호를 물을 수 있습니다). 또는 터미널에서 `xattr -dr com.apple.quarantine "/Applications/Extra Shot.app"` 을 실행하세요.
 
 ### 소스에서 빌드
 
 ```bash
-git clone https://github.com/lifefeel/steampack.git
-cd steampack
+git clone https://github.com/lifefeel/extrashot.git
+cd extrashot
 bash scripts/build.sh
-open build/SteamPack.app
+open "build/Extra Shot.app"
 ```
 
 > **요구사항:** Xcode Command Line Tools (`xcode-select --install`)
@@ -114,7 +114,7 @@ open build/SteamPack.app
 ```mermaid
 flowchart TB
     subgraph MenuBar["macOS 메뉴바"]
-        ICON["☕ SteamPack 아이콘"]
+        ICON["☕ Extra Shot 아이콘"]
     end
 
     subgraph Menu["드롭다운 메뉴"]
@@ -154,14 +154,14 @@ flowchart TB
 
 ### 전원 어댑터 연동 (Power Adapter)
 
-- **When Plugged In** — *Do Nothing*(기본) / *Keep Awake* / *Keep Awake With Lid Closed*. 어댑터를 꽂으면 그 단계를 켭니다. SteamPack이 시작될 때 이미 꽂혀 있어도 켭니다. 단계를 올리기만 하고 꽂는 순간에만 동작합니다. 어댑터를 꽂은 채로 SteamPack을 직접 끄면(**Turn Off**, 체크된 단계를 다시 고르기, **Keep Awake For** 타이머 종료) 메뉴에서 단계를 다시 켜거나 **When Plugged In** 항목을 고를 때까지 어댑터를 꽂아도 아무것도 켜지 않습니다. 이때 하위 메뉴에 *When Plugged In (Paused)*로 표시됩니다. 이 상태는 앱을 다시 실행해도 기억하므로 **Start at Login**으로 저절로 켜지지 않습니다. 배터리로 쓰는 중에 끄거나 Battery Guard가 끈 경우는 멈추지 않습니다. 연결이 안정될 때까지 약 3초 기다리고, 비밀번호를 묻지 않으며(Lid Closed는 저장된 비밀번호 사용), 과열 중에는 켜지 않습니다. **Keep Awake For** 타이머가 돌고 있었다면 어댑터가 넘겨받고 타이머는 취소합니다.
-- **Enable Sleep When Unplugged** — 어댑터를 뽑으면 Keep Awake With Lid Closed를 Keep Awake로 낮춰, 가방에 넣듯 덮개를 닫으면 잠들게 합니다. Keep Awake는 그대로 둡니다. 배터리로 쓰는 동안에는 Keep Awake With Lid Closed를 켤 수 없습니다. SteamPack이 켜지 않은 Lid Closed 설정(비정상 종료나 다른 도구가 남긴 것)은 낮추지 않고 끕니다 (기본은 꺼짐).
+- **When Plugged In** — *Do Nothing*(기본) / *Keep Awake* / *Keep Awake With Lid Closed*. 어댑터를 꽂으면 그 단계를 켭니다. Extra Shot이 시작될 때 이미 꽂혀 있어도 켭니다. 단계를 올리기만 하고 꽂는 순간에만 동작합니다. 어댑터를 꽂은 채로 Extra Shot을 직접 끄면(**Turn Off**, 체크된 단계를 다시 고르기, **Keep Awake For** 타이머 종료) 메뉴에서 단계를 다시 켜거나 **When Plugged In** 항목을 고를 때까지 어댑터를 꽂아도 아무것도 켜지 않습니다. 이때 하위 메뉴에 *When Plugged In (Paused)*로 표시됩니다. 이 상태는 앱을 다시 실행해도 기억하므로 **Start at Login**으로 저절로 켜지지 않습니다. 배터리로 쓰는 중에 끄거나 Battery Guard가 끈 경우는 멈추지 않습니다. 연결이 안정될 때까지 약 3초 기다리고, 비밀번호를 묻지 않으며(Lid Closed는 저장된 비밀번호 사용), 과열 중에는 켜지 않습니다. **Keep Awake For** 타이머가 돌고 있었다면 어댑터가 넘겨받고 타이머는 취소합니다.
+- **Enable Sleep When Unplugged** — 어댑터를 뽑으면 Keep Awake With Lid Closed를 Keep Awake로 낮춰, 가방에 넣듯 덮개를 닫으면 잠들게 합니다. Keep Awake는 그대로 둡니다. 배터리로 쓰는 동안에는 Keep Awake With Lid Closed를 켤 수 없습니다. Extra Shot이 켜지 않은 Lid Closed 설정(비정상 종료나 다른 도구가 남긴 것)은 낮추지 않고 끕니다 (기본은 꺼짐).
 
 둘 다 설정하면 어댑터를 따라갑니다: 꽂을 때마다 깨어 있고(골랐다면 덮개를 닫아도), 뽑은 뒤에는 덮개를 닫으면 잠듭니다. 어댑터가 켠 경우 상태 줄에 *· Power Adapter*가 표시됩니다. 배터리가 없는 Mac에서는 비활성화됩니다.
 
 ### 배터리 지킴이 (Battery Guard)
 
-어느 단계든 켜져 있는 동안 다음 경우에는 SteamPack이 끕니다:
+어느 단계든 켜져 있는 동안 다음 경우에는 Extra Shot이 끕니다:
 
 - **배터리가 부족할 때** — 배터리로 동작 중이고 잔량이 **Battery Guard**에서 고른 기준(끄기 / 10% / 20% / 30%, 기본 20%) 이하일 때. 어댑터에 연결되어 있으면 동작하지 않습니다.
 - **맥이 과열될 때** — macOS가 심각한 과열 상태를 알릴 때. 항상 켜져 있습니다.
@@ -172,28 +172,28 @@ Lid Closed 단계에서 덮개가 닫혀 있으면 바로 잠들게 합니다. �
 
 ### 잠자기는 항상 복구됩니다
 
-`disablesleep` 값은 macOS에 저장되어 앱을 종료하거나 재부팅해도 남습니다. 맥이 실수로 계속 깨어 있지 않도록 SteamPack은:
+`disablesleep` 값은 macOS에 저장되어 앱을 종료하거나 재부팅해도 남습니다. 맥이 실수로 계속 깨어 있지 않도록 Extra Shot은:
 
 - **종료할 때 잠자기를 다시 켭니다.** 실패하면 종료할지 먼저 묻습니다.
-- **부팅 시 복구 서비스를 설치합니다.** `/Library/LaunchDaemons/com.lifefeel.steampack.reset-sleep.plist`가 부팅할 때마다 `pmset -a disablesleep 0`을 실행합니다. SteamPack이 실행되지 않아도 크래시·전원 꺼짐 후에 복구됩니다. 설치할 때 macOS가 "백그라운드 항목이 추가됨" 알림을 띄울 수 있습니다.
+- **부팅 시 복구 서비스를 설치합니다.** `/Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist`가 부팅할 때마다 `pmset -a disablesleep 0`을 실행합니다. Extra Shot이 실행되지 않아도 크래시·전원 꺼짐 후에 복구됩니다. 설치할 때 macOS가 "백그라운드 항목이 추가됨" 알림을 띄울 수 있습니다.
 - **실행할 때 남은 값을 알려줍니다.** 잠자기가 꺼진 채로 남아 있으면 다시 켤지 묻습니다.
 
 앱을 지운 뒤 부팅 시 복구 서비스를 없애려면:
 
 ```bash
-sudo rm /Library/LaunchDaemons/com.lifefeel.steampack.reset-sleep.plist
+sudo rm /Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist
 ```
 
-1.6 이전 버전은 `com.steampack.reset-sleep.plist`를 썼습니다. 1.6은 비밀번호를 쓸 수 있을 때 자기 것을 설치하면서 옛 파일을 지웁니다.
+1.6.1까지 이 앱의 이름은 SteamPack이었고, 부팅 시 복구 서비스는 `com.lifefeel.steampack.reset-sleep.plist`였습니다. Extra Shot은 비밀번호를 쓸 수 있을 때 자기 것을 설치하면서 옛 파일을 지웁니다.
 
-1.6 이전 버전에서 업그레이드하면 앱 ID가 `com.steampack.app`에서 `com.lifefeel.steampack`으로 바뀝니다. 설정과 저장된 비밀번호는 저절로 옮겨지지만, macOS가 키체인 접근 허용을 한 번 물을 수 있고 **Start at Login**은 다시 켜야 합니다.
+SteamPack에서 옮겨 오면 앱 ID가 `com.lifefeel.steampack`에서 `com.lifefeel.extrashot`으로 바뀝니다. 설정과 저장된 비밀번호는 저절로 옮겨지지만, macOS가 키체인 접근 허용을 한 번 물을 수 있습니다. SteamPack을 지우기 전에 SteamPack에서 **Start at Login**을 끄고, Extra Shot에서 다시 켜세요.
 
 ---
 
 ## 🏗 아키텍처
 
 ```
-steampack/
+extrashot/
 ├── src/
 │   ├── AppMain.swift          # 앱 진입점, NSStatusItem 메뉴바
 │   ├── SleepToggle.swift      # pmset 실행 및 상태 감지
@@ -222,7 +222,7 @@ steampack/
 
 ## 🔒 보안
 
-- 비밀번호는 **macOS Keychain**에만 저장 (`com.lifefeel.steampack.sudo`)
+- 비밀번호는 **macOS Keychain**에만 저장 (`com.lifefeel.extrashot.sudo`)
 - 비밀번호는 **stdin 파이프**로 sudo에 전달 — 프로세스 목록에 노출 안됨
 - 인증 실패 시 비밀번호 재입력 요청
 - Ad-hoc 코드 서명
@@ -231,7 +231,7 @@ steampack/
 
 ## 💖 후원
 
-SteamPack은 무료 오픈소스입니다. 아직 Apple 공증을 받지 않아서 처음 실행할 때 macOS가 경고를 보여줍니다. 공증을 받으려면 Apple 개발자 등록이 필요하고, 비용은 1년에 99달러입니다. SteamPack이 쓸모 있었다면 [GitHub에서 후원](https://github.com/sponsors/lifefeel)해 주세요. 이 비용을 채우는 데 쓰입니다.
+Extra Shot은 무료 오픈소스입니다. 아직 Apple 공증을 받지 않아서 처음 실행할 때 macOS가 경고를 보여줍니다. 공증을 받으려면 Apple 개발자 등록이 필요하고, 비용은 1년에 99달러입니다. Extra Shot이 쓸모 있었다면 [GitHub에서 후원](https://github.com/sponsors/lifefeel)해 주세요. 이 비용을 채우는 데 쓰입니다.
 
 ---
 
@@ -239,9 +239,9 @@ SteamPack은 무료 오픈소스입니다. 아직 Apple 공증을 받지 않아�
 
 오랫동안 [Caffeine](https://www.intelliscapesolutions.com/apps/caffeine)으로 Mac을 깨워 두며 잘 써 왔습니다. macOS 업데이트 뒤 한동안 Caffeine이 동작하지 않던 때가 있었는데, 그때 [KeepingYouAwake](https://github.com/newmarcel/KeepingYouAwake)를 알게 되어 오랫동안 매일 써 왔습니다.
 
-그러다 덮개를 닫아도 Mac을 깨워 두려고 SteamPack을 쓰게 되었고, [tykimos/steampack](https://github.com/tykimos/steampack)에서 시작한 이 앱을 한동안 KeepingYouAwake와 함께 썼습니다. 두 앱이 하는 일이 많이 겹치다 보니, 하나로 합쳐 개발하게 되었습니다.
+그러다 덮개를 닫아도 Mac을 깨워 두려고 SteamPack을 쓰게 되었고, [tykimos/steampack](https://github.com/tykimos/steampack)에서 시작한 이 앱을 한동안 KeepingYouAwake와 함께 썼습니다. 두 앱이 하는 일이 많이 겹치다 보니, 하나로 합쳐 개발하게 되었습니다. 그 앱은 SteamPack이라는 이름으로 지내다가 Extra Shot으로 이름을 바꿨습니다.
 
-SteamPack은 이 앱들의 아이디어 위에 서 있습니다. 이 앱들을 만든 분들과 SteamPack에 영향을 준 모든 분들께 감사드립니다.
+Extra Shot은 이 앱들의 아이디어 위에 서 있습니다. 이 앱들을 만든 분들과 Extra Shot에 영향을 준 모든 분들께 감사드립니다.
 
 ---
 
