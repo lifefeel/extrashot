@@ -21,8 +21,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The current level. pmset is the truth for .lidClosed: it may also be set by
     /// a crashed ExtraShot or another tool.
     private var level: AwakeLevel {
-        if sleepToggle.isDisableSleep { return .lidClosed }
-        return keepAwake.isActive ? .awake : .off
+        AwakePolicy.level(status: sleepToggle.status, assertionActive: keepAwake.isActive)
     }
 
     /// Who turned the current level on, shown in the status line. nil when unknown (left over, another tool).
@@ -190,8 +189,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// message if it failed.
     private func applyPlugInLevel() -> String? {
         let target = PowerGuard.plugInLevel
-        guard target != .off, !PowerGuard.adapterPausedByUser, PowerGuard.hasBattery,
-              level.rawValue < target.rawValue, PowerGuard.allows(target) else { return nil }
+        guard PowerGuard.hasBattery,
+              AwakePolicy.shouldRaise(current: level, target: target, reading: sleepToggle.status.reading,
+                                      paused: PowerGuard.adapterPausedByUser),
+              PowerGuard.allows(target) else { return nil }
         if target == .awake {
             guard keepAwake.activate() else {
                 return "The power adapter was connected, but macOS refused to keep your Mac awake."
@@ -233,12 +234,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Returns the alert to show.
     private func restoreSleepIfNeeded() -> (String?, String)? {
         guard let reason = PowerGuard.currentReason(),
-              level.rawValue > reason.highestAllowedLevel.rawValue else { return nil }
-        let wasLidClosedLevel = sleepToggle.isDisableSleep
+              let target = AwakePolicy.guardTarget(current: level, limit: reason.highestAllowedLevel,
+                                                   owned: disabledBy != nil,
+                                                   paused: PowerGuard.adapterPausedByUser) else { return nil }
+        let wasLidClosedLevel = sleepToggle.status.needsRestore
         let lidClosed = PowerGuard.isLidClosed
         let ownerBefore = disabledBy
-        let mayStepDown = reason.highestAllowedLevel == .awake && disabledBy != nil
-            && !PowerGuard.adapterPausedByUser
+        let mayStepDown = target == .awake
 
         if wasLidClosedLevel {
             // No password prompt while the lid is closed: nobody may be looking.
@@ -313,7 +315,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// it was left behind by a crash, a forced quit, or another tool.
     private func offerToRestoreLeftoverSetting() {
         // If the power guard applies, it turns sleep back on right after launch and says why.
-        guard sleepToggle.isDisableSleep, PowerGuard.allows(.lidClosed) else { return }
+        guard sleepToggle.status.needsRestore, PowerGuard.allows(.lidClosed) else { return }
         // On the adapter with "When Plugged In: With Lid Closed", disabled is what the user wants.
         if PowerGuard.plugInLevel == .lidClosed && !PowerGuard.adapterPausedByUser
             && PowerGuard.hasBattery && !PowerGuard.currentStatus().onBattery {
@@ -357,20 +359,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch target {
         case .off:
             keepAwake.deactivate()
-            return !sleepToggle.isDisableSleep || setSleepDisabled(false)
+            return !sleepToggle.status.needsRestore || setSleepDisabled(false)
         case .awake:
             guard keepAwake.activate() else {
                 showError("macOS refused to keep your Mac awake.")
                 return false
             }
-            if sleepToggle.isDisableSleep && !setSleepDisabled(false) {
+            if sleepToggle.status.needsRestore && !setSleepDisabled(false) {
                 keepAwake.deactivate()  // still at .lidClosed, which does not need it
                 return false
             }
             requestPowerGuardCheck()
             return true
         case .lidClosed:
-            guard sleepToggle.isDisableSleep || setSleepDisabled(true) else { return false }
+            guard sleepToggle.status.needsRestore || setSleepDisabled(true) else { return false }
             keepAwake.deactivate()  // not needed at this level
             return true
         }
@@ -526,6 +528,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateIcon() {
         statusItem.button?.image = MenuBarIcon.image(for: level)
+        if sleepToggle.status.reading == .unknown {
+            statusItem.button?.title = " ?"
+            return
+        }
 
         // Show countdown next to icon
         if let endDate = timerEndDate {
@@ -550,7 +556,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusMenuItem.title = statusText()
         turnOffMenuItem.isHidden = level == .off
         keepAwakeMenuItem.state = level == .awake ? .on : .off
-        lidClosedMenuItem.state = level == .lidClosed ? .on : .off
+        lidClosedMenuItem.state = sleepToggle.status.reading == .unknown ? .mixed : (level == .lidClosed ? .on : .off)
         loginItemMenuItem.state = isLoginItemEnabled ? .on : .off
         for item in batteryGuardItems {
             item.state = item.tag == PowerGuard.batteryThreshold ? .on : .off
@@ -611,6 +617,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func statusText() -> String {
+        if sleepToggle.status.reading == .unknown { return "Sleep Status Unknown" }
         if let endDate = timerEndDate {
             let remaining = max(0, endDate.timeIntervalSinceNow)
             let hours = Int(remaining) / 3600
@@ -658,6 +665,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func scheduleSleep(_ sender: NSMenuItem) {
+        guard canStartAwakeSession() else { return }
         let seconds = TimeInterval(sender.tag)
         settleAdapterQuietly()
 
@@ -712,38 +720,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         countdownTimer = nil
         timerEndDate = nil
         // The user asked for it to end: plugging in must not turn it on again.
-        PowerGuard.adapterPausedByUser = isOnAdapter
+        PowerGuard.adapterPausedByUser = AwakePolicy.pauseAdapter(after: .off, onAdapter: isOnAdapter)
 
+        sleepToggle.refresh()
         // Re-enable sleep. If this fails the Mac stays awake, so never fail silently.
         keepAwake.deactivate()
-        if sleepToggle.isDisableSleep {
-            reenableSleepAfterTimer()
+        if sleepToggle.status.needsRestore && !setSleepDisabled(false, reportErrors: false) {
+            showError("The timer ended, but sleep could not be re-enabled. Use Turn Off to retry.")
         }
-        sleepToggle.refresh()
         updateMenu()
-    }
-
-    private func reenableSleepAfterTimer() {
-        let result: SleepToggle.ToggleResult
-        if let password = KeychainHelper.load() {
-            result = sleepToggle.toggle(password: password)
-        } else {
-            result = .wrongPassword
-        }
-
-        switch result {
-        case .success:
-            return
-        case .wrongPassword:
-            KeychainHelper.delete()
-            let message = "The timer ended, but sleep could not be re-enabled. Enter your sudo password to re-enable sleep."
-            if promptPassword(message: message), let password = KeychainHelper.load(),
-               case .failed(let error) = sleepToggle.toggle(password: password) {
-                showError("pmset failed: \(error)")
-            }
-        case .failed(let error):
-            showError("The timer ended, but sleep could not be re-enabled.\n\npmset failed: \(error)")
-        }
     }
 
     @objc private func turnOff() {
@@ -758,16 +743,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         chooseLevel(level == .lidClosed ? .off : .lidClosed)
     }
 
+    private func canStartAwakeSession() -> Bool {
+        guard sleepToggle.status.reading == .unknown else { return true }
+        showError("Could not read sleep settings. Reopen the menu to retry.")
+        return false
+    }
+
     /// A level the user picked: it wins over a plug-in that has not settled yet and
     /// cancels the timer. Turning off while plugged in pauses the adapter; turning a level
     /// on resumes it.
     private func chooseLevel(_ target: AwakeLevel) {
+        guard target == .off || canStartAwakeSession() else { return }
         settleAdapterQuietly()
         userChangeDepth += 1
         defer { userChangeFinished() }
         if setLevel(target) {
             disabledBy = target == .off ? nil : .user
-            PowerGuard.adapterPausedByUser = target == .off && isOnAdapter
+            PowerGuard.adapterPausedByUser = AwakePolicy.pauseAdapter(after: target, onAdapter: isOnAdapter)
             cancelScheduledSleep()  // also refreshes the menu
         } else {
             updateMenu()
@@ -797,21 +789,26 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func quitApp() {
         isQuitting = true  // timers stay, in case the user cancels below
         sleepToggle.refresh()
-        keepAwake.deactivate()
-        if sleepToggle.isDisableSleep && !setSleepDisabled(false, reportErrors: false) {
+        let status = sleepToggle.status
+        let unverified = status.reading == .unknown && !status.needsRestore
+        if unverified || (status.needsRestore && !setSleepDisabled(false, reportErrors: false)) {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
-            alert.messageText = "Sleep could not be re-enabled"
-            alert.informativeText = "If you quit now, your Mac will not sleep, even with the lid closed."
+            alert.messageText = unverified ? "Sleep status unknown" : "Sleep could not be re-enabled"
+            alert.informativeText = "If you quit now, your Mac may stay awake even with the lid closed."
             alert.alertStyle = .warning
             alert.addButton(withTitle: "Cancel")
             alert.addButton(withTitle: "Quit Anyway")
             guard alert.runModal() == .alertSecondButtonReturn else {
                 isQuitting = false
+                if let end = timerEndDate, end <= Date(), sleepTimer == nil {
+                    timerFired()
+                }
                 updateMenu()
                 return
             }
         }
+        keepAwake.deactivate()
         stopBackgroundWork()
         didRestoreSleepForQuit = true
         NSApp.terminate(nil)
@@ -847,7 +844,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         stopBackgroundWork()
         keepAwake.deactivate()  // macOS would release it at exit anyway
         sleepToggle.refresh()
-        guard sleepToggle.isDisableSleep else { return }
+        guard sleepToggle.status.needsRestore else { return }
         SecKeychainSetUserInteractionAllowed(false)
         let password = KeychainHelper.load()
         SecKeychainSetUserInteractionAllowed(true)
