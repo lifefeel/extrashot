@@ -8,7 +8,7 @@
 
 # SteamPack
 
-<img src="capture.jpg" width="600" alt="SteamPack 스크린샷"/>
+<img src="docs/images/app-icon.png" width="160" alt="SteamPack 앱 아이콘"/>
 
 **클릭 한 번으로 Mac의 잠자기를 방지합니다.**
 
@@ -19,7 +19,9 @@
 
 *토글 · 저장 · 잊기 — 메뉴바에서 잠자기 제어.*
 
-[시작하기](#-시작하기) · [동작 원리](#-동작-원리) · [사용법](#-사용법) · [빌드](#-소스에서-빌드) · [아키텍처](#-아키텍처)
+[시작하기](#-시작하기) · [동작 원리](#-동작-원리) · [사용법](#-사용법) · [빌드](#소스에서-빌드) · [아키텍처](#-아키텍처)
+
+<img src="docs/images/screenshot-menu.png" width="420" alt="SteamPack 메뉴"/>
 
 </div>
 
@@ -61,6 +63,8 @@ SteamPack은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 2. DMG 열기 → **SteamPack**을 **Applications**로 드래그
 3. SteamPack 실행
 
+> **처음 열 때 macOS가 막으면:** SteamPack은 Apple 공증(notarization)을 받지 않은 앱이라, 처음 실행할 때 "열 수 없음" 경고가 뜰 수 있습니다. **시스템 설정 → 개인정보 보호 및 보안**을 열고 아래쪽 SteamPack 안내 옆의 **그래도 열기**를 누르세요 (한 번 막힌 뒤에 나타나며, 암호를 물을 수 있습니다). 또는 터미널에서 `xattr -dr com.apple.quarantine /Applications/SteamPack.app` 을 실행하세요.
+
 ### 소스에서 빌드
 
 ```bash
@@ -94,16 +98,16 @@ open build/SteamPack.app
 
 | 아이콘 | 상태 | 의미 |
 |--------|------|------|
-| 빈 컵 | 꺼짐 | 평소처럼 잠듦 |
-| 컵 + 김 한 줄기 | Keep Awake | 덮개가 열린 동안 깨어 있음 |
-| 컵 + 김 세 줄기 | Lid Closed | 덮개를 닫아도 깨어 있음 |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off-light.png" height="20" alt="빈 컵"></picture> | 꺼짐 | 평소처럼 잠듦 |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-awake-dark.png"><img src="docs/images/menubar-awake-light.png" height="20" alt="김 한 줄기"></picture> | Keep Awake | 덮개가 열린 동안 깨어 있음 |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-lid-closed-dark.png"><img src="docs/images/menubar-lid-closed-light.png" height="20" alt="김 세 줄기"></picture> | Lid Closed | 덮개를 닫아도 깨어 있음 |
 | + 카운트다운 | 타이머 | **Keep Awake For** 남은 시간을 `MM:SS`로 표시 |
 
-<img src="timer.jpg" width="600" alt="예약 잠자기 타이머"/>
+<img src="docs/images/screenshot-timer.png" width="560" alt="Keep Awake For 하위 메뉴"/>
 
 ---
 
-## ⚙️ 동작 원리
+## 🔧 동작 원리
 
 **Keep Awake**는 `PreventUserIdleDisplaySleep`, `PreventUserIdleSystemSleep` 전원 assertion(`caffeinate -di`와 같은 것)을 잡습니다. **Keep Awake With Lid Closed**는 macOS Keychain에 저장된 비밀번호로 `sudo pmset -a disablesleep 1` (차단) 또는 `0` (허용) 명령어를 실행합니다.
 
@@ -208,8 +212,7 @@ steampack/
 │   ├── icon-mask.swift        # 아이콘 판 모양 자르기 (make-icon.sh 가 사용)
 │   └── create-dmg.sh          # DMG 패키징 (hdiutil)
 ├── AppInfo.plist              # 앱 번들 설정
-├── capture.jpg                # 스크린샷
-├── timer.jpg                  # Keep Awake For 스크린샷
+├── docs/images/               # README 이미지 (앱 아이콘, 메뉴바 아이콘, 스크린샷)
 ├── README.md                  # English
 └── README_ko.md               # 한국어
 ```
@@ -225,11 +228,19 @@ steampack/
 
 ---
 
+## 🙏 감사의 글
+
+오랫동안 [Caffeine](https://www.intelliscapesolutions.com/apps/caffeine)으로 Mac을 깨워 두며 잘 써 왔습니다. macOS 업데이트 뒤 한동안 Caffeine이 동작하지 않던 때가 있었는데, 그때 [KeepingYouAwake](https://github.com/newmarcel/KeepingYouAwake)를 알게 되어 오랫동안 매일 써 왔습니다.
+
+그러다 덮개를 닫아도 Mac을 깨워 두려고 SteamPack을 쓰게 되었고, [tykimos/steampack](https://github.com/tykimos/steampack)에서 시작한 이 앱을 한동안 KeepingYouAwake와 함께 썼습니다. 두 앱이 하는 일이 많이 겹치다 보니, 하나로 합쳐 개발하게 되었습니다.
+
+SteamPack은 이 앱들의 아이디어 위에 서 있습니다. 이 앱들을 만든 분들과 SteamPack에 영향을 준 모든 분들께 감사드립니다.
+
+---
+
 ## 📄 라이선스
 
 MIT License — 자세한 내용은 [LICENSE](LICENSE)를 참조하세요.
-
-SteamPack은 [tykimos/steampack](https://github.com/tykimos/steampack)의 포크로 시작했고, 지금은 따로 개발하고 있습니다.
 
 <div align="center">
 
