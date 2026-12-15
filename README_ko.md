@@ -27,7 +27,10 @@
 
 ## 이게 뭔가요?
 
-SteamPack은 Mac의 잠자기 모드를 클릭 한 번으로 토글하는 **경량 macOS 메뉴바 유틸리티**입니다. 내부적으로 `pmset -a disablesleep` 명령어를 실행합니다. 더 이상 터미널에서 긴 명령어를 입력할 필요가 없습니다.
+SteamPack은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메뉴바 유틸리티**입니다. 두 단계가 있습니다:
+
+- **Keep Awake** — 덮개가 열린 동안 잠들지 않습니다 (`caffeinate -di`와 같은 방식). 비밀번호가 필요 없고, 앱이 꺼지면 macOS가 자동으로 해제합니다.
+- **Keep Awake With Lid Closed** — 덮개를 닫아도 잠들지 않습니다. 내부적으로 `sudo pmset -a disablesleep 1`을 실행합니다. 더 이상 터미널에서 긴 명령어를 입력할 필요가 없습니다.
 
 > **왜 "SteamPack"?** — 증기 제트팩처럼 계속 날게 해주듯, SteamPack은 Mac이 잠들지 않고 계속 달리게 합니다.
 
@@ -35,13 +38,14 @@ SteamPack은 Mac의 잠자기 모드를 클릭 한 번으로 토글하는 **경�
 
 ## ✨ 주요 기능
 
-- **원클릭 토글** — 메뉴바에서 잠자기 모드 켜고 끄기
-- **예약 잠자기** — 10분 / 30분 / 1시간 / 2시간 / 4시간 후 자동으로 잠자기 복귀
+- **원클릭 토글** — 메뉴바에서 바로 Keep Awake
+- **두 단계** — Keep Awake(덮개 열림, 비밀번호 불필요) 또는 Keep Awake With Lid Closed(sudo)
+- **시간 지정 (Keep Awake For)** — 10분 / 30분 / 1시간 / 2시간 / 4시간 뒤 다시 평소처럼 잠들기
 - **실시간 카운트다운** — 남은 시간이 메뉴바에 표시
 - **로그인 시 자동 실행** — 로그인 시 자동으로 시작하는 옵션
 - **안전한 비밀번호 저장** — sudo 비밀번호를 macOS Keychain에 저장
-- **전원 어댑터 연동** — 어댑터를 꽂으면 잠자기를 자동으로 끄고, 뽑으면 다시 켬
-- **배터리 지킴이** — 배터리 부족·과열 시 잠자기를 되돌림
+- **전원 어댑터 연동** — 어댑터를 꽂으면 자동으로 깨어 있고, 뽑으면 해제
+- **배터리 지킴이** — 배터리 부족·과열 시 다시 잠들 수 있게 되돌림
 - **깨어 있는 채로 남지 않음** — 종료할 때와 부팅할 때마다 잠자기를 되돌림 (크래시·전원 꺼짐 포함)
 - **제로 풋프린트** — 도크 아이콘 없음, 창 없음, 메뉴바 아이콘만
 - **Universal Binary** — Apple Silicon과 Intel 네이티브 지원
@@ -76,19 +80,22 @@ open build/SteamPack.app
 
 | 단계 | 동작 |
 |------|------|
-| **실행** | 메뉴바에 눈 모양 아이콘 표시 |
-| **첫 실행** | sudo 비밀번호 입력 (Keychain에 저장) |
-| **토글** | 아이콘 클릭 → **Disable Sleep** / **Enable Sleep** |
-| **비밀번호 변경** | 아이콘 클릭 → **Change Password** |
-| **종료** | 아이콘 클릭 → **Quit** (`⌘Q`) |
+| **실행** | 메뉴바에 컵 모양 아이콘 표시 |
+| **Keep Awake** | 아이콘 클릭 → **Keep Awake** (`⌘K`) — 비밀번호 불필요 |
+| **덮개 닫아도 유지** | 메뉴 → **Keep Awake With Lid Closed** — 처음 쓸 때 sudo 비밀번호 입력 (Keychain에 저장) |
+| **비밀번호 변경** | 메뉴 → **Change Password** |
+| **종료** | 메뉴 → **Quit** (`⌘Q`) |
+
+메뉴의 **Keep Awake** (`⌘K`)와 **Keep Awake With Lid Closed** (`⌘T`)는 라디오 버튼처럼 동작합니다: 고르면 그 단계로 바뀌고, 체크된 것을 다시 고르면 꺼집니다. 어느 하나가 켜져 있으면 그 위에 **Turn Off** 항목이 나타납니다. **Keep Awake For**는 현재 단계(아무것도 안 켜져 있으면 Keep Awake)를 정한 시간 동안 유지합니다.
 
 ### 메뉴바 아이콘
 
 | 아이콘 | 상태 | 의미 |
 |--------|------|------|
-| `eye.half.closed.fill` | 일반 | 잠자기 **허용** — Mac이 정상적으로 잠들 수 있음 |
-| `eye.fill` | 활성 | 잠자기 **차단** — Mac이 깨어 있음 |
-| `hourglass.badge.eye` + 카운트다운 | 타이머 | 설정 시간 동안 잠자기 차단 — `MM:SS` 형태로 표시 |
+| `cup.and.saucer` | 꺼짐 | 평소처럼 잠듦 |
+| `cup.and.saucer.fill` | Keep Awake | 덮개가 열린 동안 깨어 있음 |
+| `cup.and.heat.waves.fill` | Lid Closed | 덮개를 닫아도 깨어 있음 |
+| + 카운트다운 | 타이머 | **Keep Awake For** 남은 시간을 `MM:SS`로 표시 |
 
 <img src="timer.jpg" width="600" alt="예약 잠자기 타이머"/>
 
@@ -96,7 +103,7 @@ open build/SteamPack.app
 
 ## ⚙️ 동작 원리
 
-SteamPack은 macOS Keychain에 저장된 비밀번호로 `sudo pmset -a disablesleep 1` (차단) 또는 `0` (허용) 명령어를 실행합니다.
+**Keep Awake**는 `PreventUserIdleDisplaySleep` 전원 assertion(`caffeinate -di`와 같은 것)을 잡습니다. **Keep Awake With Lid Closed**는 macOS Keychain에 저장된 비밀번호로 `sudo pmset -a disablesleep 1` (차단) 또는 `0` (허용) 명령어를 실행합니다.
 
 ```mermaid
 flowchart TB
@@ -105,9 +112,10 @@ flowchart TB
     end
 
     subgraph Menu["드롭다운 메뉴"]
-        STATUS["Sleep Enabled / Disabled"]
-        TOGGLE["Disable Sleep ⌘T"]
-        SCHEDULE["Scheduled Sleep ▸"]
+        STATUS["Sleep Enabled / Awake / Awake · Lid Closed"]
+        AWAKE["Keep Awake ⌘K"]
+        TOGGLE["Keep Awake With Lid Closed ⌘T"]
+        SCHEDULE["Keep Awake For ▸"]
         ADAPTER["Power Adapter ▸"]
         GUARD["Battery Guard ▸"]
         CHANGEPW["Change Password"]
@@ -120,9 +128,11 @@ flowchart TB
 
     subgraph System["macOS 시스템"]
         PMSET["sudo pmset -a disablesleep 1/0"]
+        ASSERT["전원 assertion\n(PreventUserIdleDisplaySleep)"]
     end
 
     ICON -->|클릭| Menu
+    AWAKE --> ASSERT
     TOGGLE --> KEYCHAIN
     KEYCHAIN -->|"stdin 파이프"| PMSET
     PMSET -->|"상태 변경"| STATUS
@@ -135,22 +145,20 @@ flowchart TB
 
 ### 전원 어댑터 연동 (Power Adapter)
 
-두 가지 옵션이 있으며 기본은 모두 꺼져 있습니다:
+- **When Plugged In** — *Do Nothing*(기본) / *Keep Awake* / *Keep Awake With Lid Closed*. 어댑터를 꽂으면 그 단계를 켭니다. SteamPack이 시작될 때 이미 꽂혀 있어도 켭니다. 단계를 올리기만 하고 꽂는 순간에만 동작하므로, 꽂힌 상태에서 직접 끄거나 타이머가 끝나면 다음에 다시 꽂을 때까지 그대로 둡니다. 연결이 안정될 때까지 약 3초 기다리고, 비밀번호를 묻지 않으며(Lid Closed는 저장된 비밀번호 사용), 과열 중에는 켜지 않습니다. **Keep Awake For** 타이머가 돌고 있었다면 어댑터가 넘겨받고 타이머는 취소합니다.
+- **Enable Sleep When Unplugged** — 어댑터를 뽑으면 모든 단계를 끕니다 (기본은 꺼짐).
 
-- **Disable Sleep When Plugged In** — 어댑터를 꽂으면 잠자기를 끕니다. SteamPack이 시작될 때 이미 꽂혀 있어도 끕니다. 꽂는 순간에만 동작하므로, 꽂힌 상태에서 직접 잠자기를 켜거나 Scheduled Sleep 타이머가 끝나 켜지면 다음에 다시 꽂을 때까지 그대로 둡니다. 연결이 안정될 때까지 약 3초 기다리고, 저장된 비밀번호를 써서 묻지 않으며, 과열 중에는 끄지 않습니다.
-- **Enable Sleep When Unplugged** — 어댑터를 뽑으면 잠자기를 다시 켭니다 (예전 *Only While Plugged In*).
-
-둘 다 켜면 잠자기가 어댑터를 따라갑니다: 꽂을 때마다 꺼지고, 뽑을 때마다 켜집니다. 어댑터 때문에 꺼진 경우 상태 줄에 *Sleep Disabled · Power Adapter*가 표시됩니다. 배터리가 없는 Mac에서는 비활성화됩니다.
+둘 다 설정하면 어댑터를 따라갑니다: 꽂을 때마다 깨어 있고, 뽑을 때마다 평소처럼 잠듭니다. 어댑터가 켠 경우 상태 줄에 *· Power Adapter*가 표시됩니다. 배터리가 없는 Mac에서는 비활성화됩니다.
 
 ### 배터리 지킴이 (Battery Guard)
 
-잠자기를 꺼 둔 동안 다음 경우에는 SteamPack이 잠자기를 다시 켭니다:
+어느 단계든 켜져 있는 동안 다음 경우에는 SteamPack이 끕니다:
 
 - **배터리가 부족할 때** — 배터리로 동작 중이고 잔량이 **Battery Guard**에서 고른 기준(끄기 / 10% / 20% / 30%, 기본 20%) 이하일 때. 어댑터에 연결되어 있으면 동작하지 않습니다.
 - **어댑터를 뽑았을 때** — **Power Adapter → Enable Sleep When Unplugged**를 켠 경우에만 (기본은 꺼짐).
 - **맥이 과열될 때** — macOS가 심각한 과열 상태를 알릴 때. 항상 켜져 있습니다.
 
-덮개가 닫혀 있으면 바로 잠들게 합니다. 이미 위 조건에 해당하면 **Disable Sleep**을 눌러도 잠자기를 끄지 않고 이유를 알려줍니다.
+Lid Closed 단계에서 덮개가 닫혀 있으면 바로 잠들게 합니다. 이미 위 조건에 해당하면 단계를 켜려 해도 켜지 않고 이유를 알려줍니다.
 
 ### 잠자기는 항상 복구됩니다
 
@@ -177,6 +185,7 @@ steampack/
 │   ├── SleepToggle.swift      # pmset 실행 및 상태 감지
 │   ├── BootReset.swift        # 부팅 시 잠자기를 되돌리는 LaunchDaemon
 │   ├── PowerGuard.swift       # 배터리·어댑터·온도 지킴이
+│   ├── KeepAwake.swift        # Keep Awake 전원 assertion
 │   ├── KeychainHelper.swift   # Keychain Services 래퍼
 │   └── PasswordPrompt.swift   # 비밀번호 입력 다이얼로그
 ├── resources/
