@@ -52,6 +52,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // Show the boot-reset install error once per launch, not on every attempt.
     private var didReportBootResetFailure = false
 
+    // Set by Quit in the menu, which has already restored sleep or been told to quit anyway.
+    private var didRestoreSleepForQuit = false
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         PowerGuard.registerDefaults()
@@ -723,7 +726,31 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return
             }
         }
+        didRestoreSleepForQuit = true
         NSApp.terminate(nil)
+    }
+
+    /// Every normal quit ends here: Quit in the menu, but also logging out, restarting,
+    /// shutting down, Activity Monitor and AppleScript, which skip `quitApp()`.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if !didRestoreSleepForQuit {
+            restoreSleepWithoutAsking()
+        }
+        return .terminateNow
+    }
+
+    /// Re-enables sleep with the saved password and never shows a dialog: during logout or
+    /// shutdown, a dialog would make macOS report that SteamPack cancelled it. If this fails,
+    /// the boot-time reset re-enables sleep at the next startup.
+    private func restoreSleepWithoutAsking() {
+        keepAwake.deactivate()
+        sleepToggle.refresh()
+        guard sleepToggle.isDisableSleep else { return }
+        guard let password = KeychainHelper.load(),
+              case .success = sleepToggle.setDisableSleep(false, password: password) else {
+            NSLog("SteamPack: could not re-enable sleep while quitting")
+            return
+        }
     }
 
     /// Asks for the sudo password until a correct one is entered or the user cancels.
