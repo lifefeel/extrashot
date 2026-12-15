@@ -42,16 +42,21 @@ enum PowerGuard {
         set { UserDefaults.standard.set(newValue, forKey: "onlyWhilePluggedIn") }
     }
 
-    /// Disable sleep when the power adapter is connected (and when the app starts on it).
-    static var disableOnPlugIn: Bool {
-        get { UserDefaults.standard.bool(forKey: "disableOnPlugIn") }
-        set { UserDefaults.standard.set(newValue, forKey: "disableOnPlugIn") }
+    /// The awake level to turn on when the power adapter is connected (and when the app
+    /// starts on it); .off does nothing.
+    static var plugInLevel: AwakeLevel {
+        get { AwakeLevel(rawValue: UserDefaults.standard.integer(forKey: "plugInLevel")) ?? .off }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "plugInLevel") }
     }
 
     static func registerDefaults() {
-        UserDefaults.standard.register(defaults: [
-            "batteryGuardThreshold": 20, "onlyWhilePluggedIn": false, "disableOnPlugIn": false,
-        ])
+        let defaults = UserDefaults.standard
+        defaults.register(defaults: ["batteryGuardThreshold": 20, "onlyWhilePluggedIn": false])
+        // 1.5's "Disable Sleep When Plugged In" switch becomes "When Plugged In: With Lid Closed".
+        if defaults.object(forKey: "plugInLevel") == nil {
+            plugInLevel = defaults.bool(forKey: "disableOnPlugIn") ? .lidClosed : .off
+        }
+        // The old key is left alone so going back to 1.5 keeps its setting.
     }
 
     /// Follows the power adapter and reports when it has been connected. A change only

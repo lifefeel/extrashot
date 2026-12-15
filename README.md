@@ -27,7 +27,10 @@
 
 ## What is this?
 
-SteamPack is a **lightweight macOS menu bar utility** that toggles your Mac's sleep mode with a single click. It runs `pmset -a disablesleep` under the hood — no more typing long terminal commands.
+SteamPack is a **lightweight macOS menu bar utility** that keeps your Mac awake with a single click, at two levels:
+
+- **Keep Awake** — no idle sleep while the lid is open, like `caffeinate -di`. No password needed, and macOS releases it automatically when the app quits.
+- **Keep Awake With Lid Closed** — no sleep at all, even with the lid closed. Runs `sudo pmset -a disablesleep 1` under the hood — no more typing long terminal commands.
 
 > **Why "SteamPack"?** — Like a steam-powered jetpack that keeps you flying, SteamPack keeps your Mac running without ever touching down to sleep.
 
@@ -35,13 +38,14 @@ SteamPack is a **lightweight macOS menu bar utility** that toggles your Mac's sl
 
 ## ✨ Features
 
-- **One-click toggle** — Enable or disable sleep from the menu bar
-- **Scheduled sleep** — Keep Mac awake for 10m / 30m / 1h / 2h / 4h, then auto-sleep
+- **One-click toggle** — Left-click the icon to toggle Keep Awake; right-click for the menu
+- **Two levels** — Keep Awake (lid open, no password) or Keep Awake With Lid Closed (sudo)
+- **Keep Awake For** — Stay awake for 10m / 30m / 1h / 2h / 4h, then sleep normally again
 - **Live countdown** — Remaining time displayed in the menu bar
 - **Start at Login** — Optional auto-start when you log in
 - **Secure password storage** — sudo password stored in macOS Keychain
-- **Power Adapter** — Disable sleep automatically when the adapter is connected, and re-enable it when unplugged
-- **Battery Guard** — Re-enables sleep when the battery runs low or the Mac overheats
+- **Power Adapter** — Keep the Mac awake automatically when the adapter is connected, and stop when unplugged
+- **Battery Guard** — Lets the Mac sleep again when the battery runs low or the Mac overheats
 - **Never stuck awake** — Sleep is re-enabled on quit and at every boot, even after a crash or power loss
 - **Zero footprint** — No dock icon, no window, just a menu bar icon
 - **Universal Binary** — Runs natively on Apple Silicon and Intel
@@ -77,18 +81,22 @@ To regenerate the app icon after editing `resources/AppIcon.svg` or `resources/A
 | Step | Action |
 |------|--------|
 | **Launch** | Eye icon appears in the menu bar |
-| **First run** | Enter sudo password (stored in Keychain) |
-| **Toggle** | Click icon → **Disable Sleep** / **Enable Sleep** |
-| **Change password** | Click icon → **Change Password** |
-| **Quit** | Click icon → **Quit** (`⌘Q`) |
+| **Toggle** | **Left-click** the icon → Keep Awake on / everything off |
+| **Menu** | **Right-click** (or control-click) the icon |
+| **Lid closed** | Menu → **Keep Awake With Lid Closed** — asks for the sudo password the first time (stored in Keychain) |
+| **Change password** | Menu → **Change Password** |
+| **Quit** | Menu → **Quit** (`⌘Q`) |
+
+In the menu, **Keep Awake** (`⌘K`) and **Keep Awake With Lid Closed** (`⌘T`) work like radio buttons: choosing one switches to it, choosing the checked one turns it off. **Keep Awake For** keeps the current level (Keep Awake if nothing is on) for a set time.
 
 ### Menu Bar Icons
 
 | Icon | State | Meaning |
 |------|-------|---------|
-| `eye.half.closed.fill` | Normal | Sleep **enabled** — Mac can sleep |
-| `eye.fill` | Active | Sleep **disabled** — Mac stays awake |
-| `hourglass.badge.eye` + countdown | Timer | Sleep disabled for set duration — countdown shown as `MM:SS` |
+| `eye.half.closed.fill` | Off | Mac sleeps as usual |
+| `eye` | Keep Awake | Awake while the lid is open |
+| `eye.fill` | Lid Closed | Awake even with the lid closed |
+| + countdown | Timer | Remaining time of **Keep Awake For**, shown as `MM:SS` |
 
 <img src="timer.jpg" width="600" alt="Scheduled Sleep Timer"/>
 
@@ -96,7 +104,7 @@ To regenerate the app icon after editing `resources/AppIcon.svg` or `resources/A
 
 ## ⚙️ How It Works
 
-SteamPack executes `sudo pmset -a disablesleep 1` (disable) or `0` (enable) using the password stored in your macOS Keychain.
+**Keep Awake** holds a `PreventUserIdleDisplaySleep` power assertion (the same one `caffeinate -di` uses). **Keep Awake With Lid Closed** executes `sudo pmset -a disablesleep 1` (and `0` to undo) using the password stored in your macOS Keychain.
 
 ```mermaid
 flowchart TB
@@ -105,9 +113,10 @@ flowchart TB
     end
 
     subgraph Menu["Drop-down Menu"]
-        STATUS["Sleep Enabled / Disabled"]
-        TOGGLE["Disable Sleep ⌘T"]
-        SCHEDULE["Scheduled Sleep ▸"]
+        STATUS["Sleep Enabled / Awake / Awake · Lid Closed"]
+        AWAKE["Keep Awake ⌘K"]
+        TOGGLE["Keep Awake With Lid Closed ⌘T"]
+        SCHEDULE["Keep Awake For ▸"]
         ADAPTER["Power Adapter ▸"]
         GUARD["Battery Guard ▸"]
         CHANGEPW["Change Password"]
@@ -120,9 +129,12 @@ flowchart TB
 
     subgraph System["macOS System"]
         PMSET["sudo pmset -a disablesleep 1/0"]
+        ASSERT["Power assertion\n(PreventUserIdleDisplaySleep)"]
     end
 
-    ICON -->|Click| Menu
+    ICON -->|Right-click| Menu
+    ICON -->|Left-click| ASSERT
+    AWAKE --> ASSERT
     TOGGLE --> KEYCHAIN
     KEYCHAIN -->|"stdin pipe"| PMSET
     PMSET -->|"State changed"| STATUS
@@ -135,22 +147,20 @@ flowchart TB
 
 ### Power Adapter
 
-Two options, both off by default:
+- **When Plugged In** — *Do Nothing* (default), *Keep Awake* or *Keep Awake With Lid Closed*. Turns that level on when the power adapter is connected, and when SteamPack starts while already on the adapter. It only raises the level, and only at the moment of connecting: if you turn it off yourself while plugged in, or a timer ends, it stays off until the next time you connect. It waits about 3 seconds for the connection to settle, never asks for the password (Keep Awake With Lid Closed uses the saved one), and does nothing while the Mac is overheating. If a **Keep Awake For** timer is running, the adapter takes over and cancels it.
+- **Enable Sleep When Unplugged** — turns every level off when the adapter is disconnected (off by default).
 
-- **Disable Sleep When Plugged In** — disables sleep when the power adapter is connected, and when SteamPack starts while already on the adapter. It only acts at the moment of connecting: if you enable sleep yourself while plugged in, or a Scheduled Sleep timer ends, it stays enabled until the next time you connect. It waits about 3 seconds for the connection to settle, uses the saved password without asking, and does nothing while the Mac is overheating.
-- **Enable Sleep When Unplugged** — re-enables sleep when the adapter is disconnected (formerly *Only While Plugged In*).
-
-With both on, sleep follows the adapter: it is turned off each time you plug in and back on each time you unplug. The status line shows *Sleep Disabled · Power Adapter* when the adapter disabled it. These options are greyed out on Macs without a battery.
+With both set, the Mac follows the adapter: awake each time you plug in, sleeping normally each time you unplug. The status line shows *· Power Adapter* when the adapter turned it on. These options are greyed out on Macs without a battery.
 
 ### Battery Guard
 
-While sleep is disabled, SteamPack re-enables it when:
+While either level is on, SteamPack turns it off when:
 
 - **The battery is low** — on battery power at or below the level set under **Battery Guard** (Off / 10% / 20% / 30% or lower, default 20%). Not used while on the power adapter.
 - **The adapter is unplugged** — only if **Power Adapter → Enable Sleep When Unplugged** is checked (off by default).
 - **The Mac overheats** — when macOS reports a serious thermal state. Always on.
 
-If the lid is closed, SteamPack also puts the Mac to sleep right away. If one of these already applies, **Disable Sleep** explains why instead of disabling sleep.
+If the lid is closed (at the Lid Closed level), SteamPack also puts the Mac to sleep right away. If one of these already applies, turning a level on explains why instead.
 
 ### Sleep is always restored
 
@@ -177,6 +187,7 @@ steampack/
 │   ├── SleepToggle.swift      # pmset execution & state detection
 │   ├── BootReset.swift        # LaunchDaemon that re-enables sleep at boot
 │   ├── PowerGuard.swift       # Battery, adapter and temperature guard
+│   ├── KeepAwake.swift        # Keep Awake power assertion
 │   ├── KeychainHelper.swift   # Keychain Services wrapper
 │   └── PasswordPrompt.swift   # Secure password input dialog
 ├── resources/
