@@ -11,7 +11,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var scheduledMenuItem: NSMenuItem!
     private var loginItemMenuItem: NSMenuItem!
     private var batteryGuardItems: [NSMenuItem] = []
-    private var pluggedInMenuItem: NSMenuItem!
+    private var plugInMenuItem: NSMenuItem!
+    private var unplugMenuItem: NSMenuItem!
+
+    /// Who disabled sleep, shown in the status line. nil when unknown (left over, another tool).
+    private enum DisabledBy { case user, adapter }
+    private var disabledBy: DisabledBy?
+
+    // Disable sleep when the power adapter is connected (see PowerGuard.AdapterTracker).
+    private var adapterTracker = PowerGuard.AdapterTracker()
+    private var adapterSettleTimer: Timer?
+    private var isPlugInPending = false
 
     // Watches battery, power adapter and temperature while the app runs.
     private var powerMonitor: PowerMonitor?
@@ -46,8 +56,47 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         ensureBootReset()
         offerToRestoreLeftoverSetting()
 
-        powerMonitor = PowerMonitor { [weak self] in self?.requestPowerGuardCheck() }
+        powerMonitor = PowerMonitor { [weak self] in self?.powerChanged() }
+        powerChanged()  // starting on the adapter counts as connecting it
+    }
+
+    private func powerChanged() {
+        trackAdapter()
         requestPowerGuardCheck()
+    }
+
+    /// Waits until a change of the power adapter has held for a few seconds, so a loose
+    /// plug counts once. Battery level events that do not change the adapter keep the wait.
+    private func trackAdapter() {
+        let onAdapter = !PowerGuard.currentStatus().onBattery
+        guard adapterTracker.isUnsettled(onAdapter: onAdapter) else {
+            adapterSettleTimer?.invalidate()
+            adapterSettleTimer = nil
+            return
+        }
+        guard adapterSettleTimer == nil else { return }
+        let timer = Timer(timeInterval: PowerGuard.AdapterTracker.settleDelay, repeats: false) { [weak self] _ in
+            self?.adapterSettled()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        adapterSettleTimer = timer
+    }
+
+    /// The user just chose a sleep setting: a plug-in that has not settled yet must not undo it.
+    private func settleAdapterQuietly() {
+        adapterSettleTimer?.invalidate()
+        adapterSettleTimer = nil
+        _ = adapterTracker.settle(onAdapter: !PowerGuard.currentStatus().onBattery)
+        isPlugInPending = false
+    }
+
+    private func adapterSettled() {
+        adapterSettleTimer = nil
+        let onAdapter = !PowerGuard.currentStatus().onBattery
+        if adapterTracker.settle(onAdapter: onAdapter) {
+            isPlugInPending = true
+            requestPowerGuardCheck()
+        }
     }
 
     /// Merges bursts of power events into one check, run outside menu tracking
@@ -79,7 +128,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         updateMenu()
 
-        guard let (title, message) = outcome, !isGuardAlertShown else { return }
+        guard let (title, message) = outcome else { return }
+        guard !isGuardAlertShown else {
+            NSLog("SteamPack: alert not shown, another one is open: %@", message)
+            return
+        }
         isGuardAlertShown = true
         if title == nil {
             showError(message)
@@ -92,6 +145,45 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// One guard pass without any alert. Returns the alert to show: a nil title means an error.
     private func runPowerGuard() -> (String?, String)? {
         sleepToggle.refresh()
+        var plugInError: String?
+        if isPlugInPending {
+            isPlugInPending = false
+            plugInError = disableSleepForAdapter()
+        }
+        if let outcome = restoreSleepIfNeeded() {
+            return outcome
+        }
+        return plugInError.map { (nil, $0) }
+    }
+
+    /// Disables sleep because the power adapter was connected, if the user asked for that.
+    /// It never asks for the password: that would open a dialog out of nowhere, maybe with
+    /// nobody looking. Returns an error message if sleep could not be disabled.
+    private func disableSleepForAdapter() -> String? {
+        guard PowerGuard.disableOnPlugIn, PowerGuard.hasBattery,
+              !sleepToggle.isDisableSleep, PowerGuard.currentReason() == nil else { return nil }
+        let failure = "The power adapter was connected, but SteamPack could not disable sleep"
+        guard let password = KeychainHelper.load() else {
+            return "\(failure): no password is saved. Use Change Password, then disable sleep from the menu."
+        }
+        let bootResetError = installBootResetIfNeeded()  // no alert inside a guard pass
+        switch sleepToggle.setDisableSleep(true, password: password) {
+        case .success:
+            disabledBy = .adapter
+            return bootResetError
+        case .wrongPassword:
+            return joined("\(failure): the saved password is incorrect. Use Change Password, then disable sleep from the menu.", bootResetError)
+        case .failed(let error):
+            return joined("\(failure).\n\npmset failed: \(error)", bootResetError)
+        }
+    }
+
+    private func joined(_ message: String, _ extra: String?) -> String {
+        extra.map { "\(message)\n\n\($0)" } ?? message
+    }
+
+    /// Re-enables sleep if a PowerGuard reason applies. Returns the alert to show.
+    private func restoreSleepIfNeeded() -> (String?, String)? {
         guard sleepToggle.isDisableSleep, let reason = PowerGuard.currentReason() else { return nil }
         let lidClosed = PowerGuard.isLidClosed
 
@@ -109,8 +201,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         cancelScheduledSleep()
+        if case .unplugged = reason {
+            // A loose plug may come back before the unplug settles: count that as connecting.
+            adapterTracker.noteUnplugged()
+            trackAdapter()  // it may already be back, plugged in during the sudo call
+        }
         if lidClosed && !PowerGuard.hasExternalDisplay {
             PowerGuard.sleepNow()
+        }
+        // With both Power Adapter options on, sleep simply follows the adapter: unplugging
+        // is expected to re-enable it, so the menu bar icon is enough.
+        if case .unplugged = reason, PowerGuard.disableOnPlugIn {
+            return nil
         }
         // pmset sleepnow returns at once, so the alert usually opens just before sleep
         // and is there on wake.
@@ -119,11 +221,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Installs the boot-time reset (see BootReset) if it is missing or outdated.
     private func ensureBootReset() {
-        guard !BootReset.isInstalled, let password = KeychainHelper.load() else { return }
+        if let message = installBootResetIfNeeded() {
+            showError(message)
+        }
+    }
+
+    /// Like ensureBootReset, but returns the error to show instead of showing it.
+    private func installBootResetIfNeeded() -> String? {
+        guard !BootReset.isInstalled, let password = KeychainHelper.load() else { return nil }
         if case .failed(let error) = BootReset.install(password: password), !didReportBootResetFailure {
             didReportBootResetFailure = true
-            showError("Could not install the boot-time sleep reset. If your Mac shuts down while sleep is disabled, it will stay awake after restarting.\n\n\(error)")
+            return "Could not install the boot-time sleep reset. If your Mac shuts down while sleep is disabled, it will stay awake after restarting.\n\n\(error)"
         }
+        return nil
     }
 
     /// Sleep disabled at launch means no running SteamPack owns the setting:
@@ -131,6 +241,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func offerToRestoreLeftoverSetting() {
         // If the power guard applies, it re-enables sleep right after launch and says why.
         guard sleepToggle.isDisableSleep, PowerGuard.currentReason() == nil else { return }
+        // On the adapter with "Disable Sleep When Plugged In", disabled is what the user wants.
+        if PowerGuard.disableOnPlugIn && PowerGuard.hasBattery && !PowerGuard.currentStatus().onBattery {
+            disabledBy = .adapter
+            updateMenu()
+            return
+        }
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.messageText = "Sleep is still disabled"
@@ -153,8 +269,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             // The power guard would undo it at once, so explain instead.
             if let reason = PowerGuard.currentReason() {
                 var message = "\(reason.message) Sleep stays enabled to protect your Mac."
-                if case .overheated = reason {} else {
-                    message += " You can change this under Battery Guard."
+                switch reason {
+                case .lowBattery: message += " You can change this under Battery Guard."
+                case .unplugged: message += " You can change this under Power Adapter."
+                case .overheated: break
                 }
                 showInfo(title: "Sleep was not disabled", message: message)
                 return false
@@ -227,7 +345,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         scheduledMenuItem.submenu = scheduledSubmenu
         menu.addItem(scheduledMenuItem)
 
-        // Battery Guard submenu
+        menu.addItem(NSMenuItem.separator())
+
+        // Power Adapter submenu: what to do when the adapter is connected or disconnected
+        let adapterMenuItem = NSMenuItem(title: "Power Adapter", action: nil, keyEquivalent: "")
+        let adapterSubmenu = NSMenu()
+        adapterSubmenu.autoenablesItems = false  // Macs without a battery get them greyed out
+        plugInMenuItem = NSMenuItem(title: "Disable Sleep When Plugged In", action: #selector(toggleDisableOnPlugIn), keyEquivalent: "")
+        plugInMenuItem.target = self
+        adapterSubmenu.addItem(plugInMenuItem)
+        unplugMenuItem = NSMenuItem(title: "Enable Sleep When Unplugged", action: #selector(toggleOnlyWhilePluggedIn), keyEquivalent: "")
+        unplugMenuItem.target = self
+        adapterSubmenu.addItem(unplugMenuItem)
+        plugInMenuItem.isEnabled = PowerGuard.hasBattery
+        adapterMenuItem.submenu = adapterSubmenu
+        menu.addItem(adapterMenuItem)
+
+        // Battery Guard submenu: battery level only
         let guardMenuItem = NSMenuItem(title: "Battery Guard", action: nil, keyEquivalent: "")
         let guardSubmenu = NSMenu()
         for threshold in [0] + PowerGuard.thresholdOptions {
@@ -238,10 +372,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             guardSubmenu.addItem(item)
             batteryGuardItems.append(item)
         }
-        guardSubmenu.addItem(NSMenuItem.separator())
-        pluggedInMenuItem = NSMenuItem(title: "Only While Plugged In", action: #selector(toggleOnlyWhilePluggedIn), keyEquivalent: "")
-        pluggedInMenuItem.target = self
-        guardSubmenu.addItem(pluggedInMenuItem)
         guardMenuItem.submenu = guardSubmenu
         menu.addItem(guardMenuItem)
 
@@ -293,13 +423,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func updateMenu() {
+        if !sleepToggle.isDisableSleep {
+            disabledBy = nil
+        }
         statusMenuItem.title = statusText()
         toggleMenuItem.title = toggleText()
         loginItemMenuItem.title = loginItemText()
         for item in batteryGuardItems {
             item.state = item.tag == PowerGuard.batteryThreshold ? .on : .off
         }
-        pluggedInMenuItem.state = PowerGuard.onlyWhilePluggedIn ? .on : .off
+        plugInMenuItem.state = PowerGuard.disableOnPlugIn ? .on : .off
+        unplugMenuItem.state = PowerGuard.onlyWhilePluggedIn ? .on : .off
+        // Without a battery it does nothing, but a check left from before must still be removable.
+        unplugMenuItem.isEnabled = PowerGuard.hasBattery || PowerGuard.onlyWhilePluggedIn
         updateAwakeActivity()
         updateIcon()
     }
@@ -321,6 +457,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         requestPowerGuardCheck()
     }
 
+    @objc private func toggleDisableOnPlugIn() {
+        PowerGuard.disableOnPlugIn.toggle()
+        if PowerGuard.disableOnPlugIn {
+            // Turning it on while plugged in counts as connecting the adapter.
+            adapterTracker.reset()
+            trackAdapter()
+        }
+        updateMenu()
+    }
+
     @objc private func toggleOnlyWhilePluggedIn() {
         PowerGuard.onlyWhilePluggedIn.toggle()
         updateMenu()
@@ -338,7 +484,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 return "Sleep in \(minutes)m"
             }
         }
-        return sleepToggle.isDisableSleep ? "Sleep Disabled" : "Sleep Enabled"
+        guard sleepToggle.isDisableSleep else { return "Sleep Enabled" }
+        return disabledBy == .adapter ? "Sleep Disabled \u{00B7} Power Adapter" : "Sleep Disabled"
     }
 
     private func toggleText() -> String {
@@ -373,11 +520,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func scheduleSleep(_ sender: NSMenuItem) {
         let seconds = TimeInterval(sender.tag)
+        settleAdapterQuietly()
 
         // If sleep is currently enabled, disable it first
-        if !sleepToggle.isDisableSleep && !setSleepDisabled(true) {
-            return
+        if !sleepToggle.isDisableSleep {
+            guard setSleepDisabled(true) else { return }
         }
+        disabledBy = .user
 
         // Cancel any existing timer
         sleepTimer?.invalidate()
@@ -445,7 +594,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func toggleSleep() {
-        if setSleepDisabled(!sleepToggle.isDisableSleep) {
+        settleAdapterQuietly()
+        let disable = !sleepToggle.isDisableSleep
+        if setSleepDisabled(disable) {
+            disabledBy = disable ? .user : nil
             // Cancel any scheduled timer on manual toggle (also refreshes the menu)
             cancelScheduledSleep()
         }
