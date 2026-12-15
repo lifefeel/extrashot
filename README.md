@@ -184,10 +184,6 @@ To remove the boot-time reset after deleting the app:
 sudo rm /Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist
 ```
 
-Until version 1.6.1 the app was called SteamPack, and its boot-time reset was `com.lifefeel.steampack.reset-sleep.plist`. ExtraShot removes it when it installs its own, the next time it has your password.
-
-When moving from SteamPack, the app identifier changes from `com.lifefeel.steampack` to `com.lifefeel.extrashot`. Your settings and saved password move over by themselves, but macOS may ask once to allow Keychain access. The prompt names the old item, `com.lifefeel.steampack.sudo`: ExtraShot reads SteamPack's saved password from it once, then deletes it. Click **Always Allow**. Turn off **Start at Login** in SteamPack before deleting it, then turn it on in ExtraShot.
-
 ---
 
 ## 🏗 Architecture

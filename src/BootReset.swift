@@ -8,10 +8,6 @@ import Foundation
 enum BootReset {
     static let label = "com.lifefeel.extrashot.reset-sleep"
     static let plistPath = "/Library/LaunchDaemons/\(label).plist"
-    /// Where SteamPack, the app's name before ExtraShot, installed it. Installing removes it,
-    /// so it does not run twice.
-    static let legacyLabel = "com.lifefeel.steampack.reset-sleep"
-    static let legacyPlistPath = "/Library/LaunchDaemons/\(legacyLabel).plist"
 
     static let plistData: Data = {
         let plist: [String: Any] = [
@@ -25,7 +21,6 @@ enum BootReset {
 
     static var isInstalled: Bool {
         FileManager.default.contents(atPath: plistPath) == plistData
-            && !FileManager.default.fileExists(atPath: legacyPlistPath)
     }
 
     /// Writes the plist into /Library/LaunchDaemons. launchd loads it at the next boot.
@@ -33,13 +28,10 @@ enum BootReset {
     ///
     /// Root writes the content straight from an argument. Going through a user-writable
     /// temp file would let another process swap it before it is installed as a root daemon.
-    /// The copy under the old label is unloaded and removed in the same step.
     static func install(password: String) -> SleepToggle.ToggleResult {
         let script = "umask 022 && printf '%s' \"$1\" > \"$2\" && chown root:wheel \"$2\" && chmod 644 \"$2\""
-            + " && { launchctl bootout system/\"$3\" 2>/dev/null; rm -f \"$4\"; }"
         return SleepToggle.runSudo(
-            ["/bin/sh", "-c", script, "sh", String(decoding: plistData, as: UTF8.self), plistPath,
-             legacyLabel, legacyPlistPath],
+            ["/bin/sh", "-c", script, "sh", String(decoding: plistData, as: UTF8.self), plistPath],
             password: password)
     }
 }
