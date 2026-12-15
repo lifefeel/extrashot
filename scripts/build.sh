@@ -68,9 +68,19 @@ fi
 echo "  ✓ ExtraShot.app"
 
 # --- 2. Code Sign ---
+# Sign with the local self-signed certificate if it exists, so every build keeps the same
+# designated requirement and macOS keeps the app's Keychain access across updates (an
+# ad-hoc signature changes on every build). Without it, e.g. when building from source,
+# sign ad-hoc. See "Build from Source" in the README for creating the certificate.
 echo "[2/3] Code signing..."
-codesign --force --sign - "$APP_BUNDLE" 2>&1
-echo "  ✓ Signed (ad-hoc)"
+SIGN_ID="${SIGN_ID:-ExtraShot Local Signing}"
+if security find-certificate -c "$SIGN_ID" >/dev/null 2>&1; then
+    codesign --force --sign "$SIGN_ID" "$APP_BUNDLE" 2>&1
+    echo "  ✓ Signed ($SIGN_ID)"
+else
+    codesign --force --sign - "$APP_BUNDLE" 2>&1
+    echo "  ✓ Signed (ad-hoc; '$SIGN_ID' not found, Keychain access is asked again after each rebuild)"
+fi
 
 # --- 3. Verify ---
 echo "[3/3] Verifying..."
