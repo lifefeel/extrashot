@@ -8,7 +8,7 @@
     <key>CFBundleExecutable</key>
     <string>SteamPack</string>
     <key>CFBundleIdentifier</key>
-    <string>com.steampack.app</string>
+    <string>com.lifefeel.steampack</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>

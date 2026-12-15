@@ -51,12 +51,28 @@ enum PowerGuard {
 
     static func registerDefaults() {
         let defaults = UserDefaults.standard
+        migrateLegacyDefaults(defaults)
         defaults.register(defaults: ["batteryGuardThreshold": 20, "onlyWhilePluggedIn": false])
         // 1.5's "Disable Sleep When Plugged In" switch becomes "When Plugged In: With Lid Closed".
         if defaults.object(forKey: "plugInLevel") == nil {
             plugInLevel = defaults.bool(forKey: "disableOnPlugIn") ? .lidClosed : .off
         }
         // The old key is left alone so going back to 1.5 keeps its setting.
+    }
+
+    /// Before 1.6 the app's identifier was com.steampack.app, so its settings live in that
+    /// domain. Copy them once; the old domain is left as it is for going back to 1.5.
+    private static func migrateLegacyDefaults(_ defaults: UserDefaults) {
+        let doneKey = "migratedLegacyDefaults"
+        guard !defaults.bool(forKey: doneKey) else { return }
+        let legacy = defaults.persistentDomain(forName: "com.steampack.app") ?? [:]
+        // The status item's position in the menu bar is kept by AppKit under "NSStatusItem …".
+        let keys = ["batteryGuardThreshold", "onlyWhilePluggedIn", "plugInLevel", "disableOnPlugIn"]
+            + legacy.keys.filter { $0.hasPrefix("NSStatusItem") }
+        for key in keys where defaults.object(forKey: key) == nil {
+            if let value = legacy[key] { defaults.set(value, forKey: key) }
+        }
+        defaults.set(true, forKey: doneKey)
     }
 
     /// Follows the power adapter and reports when it has been connected. A change only

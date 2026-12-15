@@ -167,14 +167,18 @@ If the lid is closed (at the Lid Closed level), SteamPack also puts the Mac to s
 `disablesleep` is saved by macOS and survives quitting and restarting. So that a Mac never stays awake by accident, SteamPack:
 
 - **Re-enables sleep when you quit.** If that fails, it asks before quitting.
-- **Installs a boot-time reset** at `/Library/LaunchDaemons/com.steampack.reset-sleep.plist`, which runs `pmset -a disablesleep 0` at every startup. It covers crashes and power loss, even when SteamPack is not running. macOS may show a "Background Items Added" notice when it is installed.
+- **Installs a boot-time reset** at `/Library/LaunchDaemons/com.lifefeel.steampack.reset-sleep.plist`, which runs `pmset -a disablesleep 0` at every startup. It covers crashes and power loss, even when SteamPack is not running. macOS may show a "Background Items Added" notice when it is installed.
 - **Warns at launch** if sleep was left disabled, and offers to re-enable it.
 
 To remove the boot-time reset after deleting the app:
 
 ```bash
-sudo rm /Library/LaunchDaemons/com.steampack.reset-sleep.plist
+sudo rm /Library/LaunchDaemons/com.lifefeel.steampack.reset-sleep.plist
 ```
+
+Versions before 1.6 used `com.steampack.reset-sleep.plist`; 1.6 removes it when it installs its own, the next time it has your password.
+
+When upgrading from a version before 1.6, the app identifier changes from `com.steampack.app` to `com.lifefeel.steampack`. Your settings and saved password move over by themselves, but macOS may ask once to allow Keychain access, and **Start at Login** has to be turned on again.
 
 ---
 
@@ -210,7 +214,7 @@ steampack/
 
 ## 🔒 Security
 
-- Passwords stored exclusively in **macOS Keychain** (`com.steampack.sudo`)
+- Passwords stored exclusively in **macOS Keychain** (`com.lifefeel.steampack.sudo`)
 - Password passed to sudo via **stdin pipe** — not visible in process list
 - Authentication failure triggers password re-entry
 - Ad-hoc code signed
