@@ -7,6 +7,7 @@ enum MenuBarIcon {
     /// Points on a side. The status bar is 22 pt tall; the drawing fills almost all of it.
     static let size: CGFloat = 20
 
+    /// Used from the main thread only (status item updates).
     private static var cache: [AwakeLevel: NSImage] = [:]
 
     static func image(for level: AwakeLevel) -> NSImage {
@@ -31,8 +32,8 @@ enum MenuBarIcon {
 
     // The shapes are laid out on a 24-unit grid (y grows downward, as in the design SVG);
     // the view box below crops it to the drawing.
-    private static let viewOrigin = CGPoint(x: -0.6, y: -0.4)
-    private static let viewSide: CGFloat = 23.2
+    private static let viewOrigin = CGPoint(x: -0.8, y: -0.6)
+    private static let viewSide: CGFloat = 23.6
 
     private static func draw(_ level: AwakeLevel) {
         let scale = size / viewSide
