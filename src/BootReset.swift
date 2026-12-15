@@ -8,7 +8,7 @@ import Foundation
 enum BootReset {
     static let label = "com.lifefeel.extrashot.reset-sleep"
     static let plistPath = "/Library/LaunchDaemons/\(label).plist"
-    /// Where SteamPack, the app's name before Extra Shot, installed it. Installing removes it,
+    /// Where SteamPack, the app's name before ExtraShot, installed it. Installing removes it,
     /// so it does not run twice.
     static let legacyLabel = "com.lifefeel.steampack.reset-sleep"
     static let legacyPlistPath = "/Library/LaunchDaemons/\(legacyLabel).plist"

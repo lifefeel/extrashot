@@ -6,9 +6,9 @@
 
 <div align="center">
 
-# Extra Shot
+# ExtraShot
 
-<img src="docs/images/app-icon.png" width="160" alt="Extra Shot app icon"/>
+<img src="docs/images/app-icon.png" width="160" alt="ExtraShot app icon"/>
 
 **Keep your Mac awake with a single click.**
 
@@ -21,7 +21,7 @@
 
 [Getting Started](#-getting-started) · [How It Works](#-how-it-works) · [Usage](#-usage) · [Build](#build-from-source) · [Architecture](#-architecture)
 
-<img src="docs/images/screenshot-menu.png" width="420" alt="Extra Shot menu"/>
+<img src="docs/images/screenshot-menu.png" width="420" alt="ExtraShot menu"/>
 
 </div>
 
@@ -29,12 +29,12 @@
 
 ## What is this?
 
-Extra Shot is a **lightweight macOS menu bar utility** that keeps your Mac awake with a single click, at two levels:
+ExtraShot is a **lightweight macOS menu bar utility** that keeps your Mac awake with a single click, at two levels:
 
 - **Keep Awake** — no idle sleep while the lid is open, like `caffeinate -di`. No password needed, and macOS releases it automatically when the app quits.
 - **Keep Awake With Lid Closed** — no sleep at all, even with the lid closed. Runs `sudo pmset -a disablesleep 1` under the hood — no more typing long terminal commands.
 
-> **Why "Extra Shot"?** — When you need to stay up a little longer, you order an extra shot of espresso. Extra Shot does the same for your Mac: one click, and it stays up and running instead of drifting off to sleep. The more steam on the cup, the more awake your Mac.
+> **Why "ExtraShot"?** — When you need to stay up a little longer, you order an extra shot of espresso. ExtraShot does the same for your Mac: one click, and it stays up and running instead of drifting off to sleep. The more steam on the cup, the more awake your Mac.
 
 ---
 
@@ -60,10 +60,10 @@ Extra Shot is a **lightweight macOS menu bar utility** that keeps your Mac awake
 ### Download DMG
 
 1. Download `ExtraShot.dmg` from [Releases](../../releases)
-2. Open the DMG → drag **Extra Shot** to **Applications**
-3. Launch Extra Shot
+2. Open the DMG → drag **ExtraShot** to **Applications**
+3. Launch ExtraShot
 
-> **If macOS blocks it the first time:** Extra Shot is not notarized by Apple, so the first launch may show a "cannot be opened" warning. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Extra Shot message (it appears after the first blocked launch, and macOS may ask for your password). Or run `xattr -dr com.apple.quarantine "/Applications/Extra Shot.app"` in Terminal.
+> **If macOS blocks it the first time:** ExtraShot is not notarized by Apple, so the first launch may show a "cannot be opened" warning. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the ExtraShot message (it appears after the first blocked launch, and macOS may ask for your password). Or run `xattr -dr com.apple.quarantine /Applications/ExtraShot.app` in Terminal.
 
 ### Build from Source
 
@@ -71,7 +71,7 @@ Extra Shot is a **lightweight macOS menu bar utility** that keeps your Mac awake
 git clone https://github.com/lifefeel/extrashot.git
 cd extrashot
 bash scripts/build.sh
-open "build/Extra Shot.app"
+open build/ExtraShot.app
 ```
 
 > **Requires:** Xcode Command Line Tools (`xcode-select --install`)
@@ -114,7 +114,7 @@ The icon is the app icon's cup: the more steam, the more awake.
 ```mermaid
 flowchart TB
     subgraph MenuBar["macOS Menu Bar"]
-        ICON["☕ Extra Shot Icon"]
+        ICON["☕ ExtraShot Icon"]
     end
 
     subgraph Menu["Drop-down Menu"]
@@ -154,28 +154,28 @@ flowchart TB
 
 ### Power Adapter
 
-- **When Plugged In** — *Do Nothing* (default), *Keep Awake* or *Keep Awake With Lid Closed*. Turns that level on when the power adapter is connected, and when Extra Shot starts while already on the adapter. It only raises the level, and only at the moment of connecting. If you turn Extra Shot off yourself while plugged in (**Turn Off**, choosing the checked level, or a **Keep Awake For** timer ending), connecting the adapter turns nothing on until you turn a level on from the menu again or choose a **When Plugged In** option; the submenu then reads *When Plugged In (Paused)*. This is remembered across launches, so **Start at Login** does not turn it back on. Turning it off on battery, or Battery Guard turning it off, does not pause it. It waits about 3 seconds for the connection to settle, never asks for the password (Keep Awake With Lid Closed uses the saved one), and does nothing while the Mac is overheating. If a **Keep Awake For** timer is running, the adapter takes over and cancels it.
-- **Enable Sleep When Unplugged** — when the adapter is disconnected, Keep Awake With Lid Closed steps down to Keep Awake, so the Mac sleeps when you close the lid, as in a bag. Keep Awake stays on. While on battery, Keep Awake With Lid Closed cannot be turned on. A lid-closed setting Extra Shot did not turn on (left by a crash or another tool) is turned off instead (off by default).
+- **When Plugged In** — *Do Nothing* (default), *Keep Awake* or *Keep Awake With Lid Closed*. Turns that level on when the power adapter is connected, and when ExtraShot starts while already on the adapter. It only raises the level, and only at the moment of connecting. If you turn ExtraShot off yourself while plugged in (**Turn Off**, choosing the checked level, or a **Keep Awake For** timer ending), connecting the adapter turns nothing on until you turn a level on from the menu again or choose a **When Plugged In** option; the submenu then reads *When Plugged In (Paused)*. This is remembered across launches, so **Start at Login** does not turn it back on. Turning it off on battery, or Battery Guard turning it off, does not pause it. It waits about 3 seconds for the connection to settle, never asks for the password (Keep Awake With Lid Closed uses the saved one), and does nothing while the Mac is overheating. If a **Keep Awake For** timer is running, the adapter takes over and cancels it.
+- **Enable Sleep When Unplugged** — when the adapter is disconnected, Keep Awake With Lid Closed steps down to Keep Awake, so the Mac sleeps when you close the lid, as in a bag. Keep Awake stays on. While on battery, Keep Awake With Lid Closed cannot be turned on. A lid-closed setting ExtraShot did not turn on (left by a crash or another tool) is turned off instead (off by default).
 
 With both set, the Mac follows the adapter: awake (with the lid closed, if chosen) each time you plug in, and sleeping when you close the lid after you unplug. The status line shows *· Power Adapter* when the adapter turned it on. These options are greyed out on Macs without a battery.
 
 ### Battery Guard
 
-While either level is on, Extra Shot turns it off when:
+While either level is on, ExtraShot turns it off when:
 
 - **The battery is low** — on battery power at or below the level set under **Battery Guard** (Off / 10% / 20% / 30% or lower, default 20%). Not used while on the power adapter.
 - **The Mac overheats** — when macOS reports a serious thermal state. Always on.
 
 It also steps Keep Awake With Lid Closed down to Keep Awake when **the adapter is unplugged**, only if **Power Adapter → Enable Sleep When Unplugged** is checked (off by default).
 
-If the lid is closed (at the Lid Closed level), Extra Shot also puts the Mac to sleep right away. If one of these already applies, or the adapter is unplugged and you choose Keep Awake With Lid Closed, Extra Shot explains why instead of turning it on.
+If the lid is closed (at the Lid Closed level), ExtraShot also puts the Mac to sleep right away. If one of these already applies, or the adapter is unplugged and you choose Keep Awake With Lid Closed, ExtraShot explains why instead of turning it on.
 
 ### Sleep is always restored
 
-`disablesleep` is saved by macOS and survives quitting and restarting. So that a Mac never stays awake by accident, Extra Shot:
+`disablesleep` is saved by macOS and survives quitting and restarting. So that a Mac never stays awake by accident, ExtraShot:
 
 - **Re-enables sleep when you quit.** If that fails, it asks before quitting.
-- **Installs a boot-time reset** at `/Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist`, which runs `pmset -a disablesleep 0` at every startup. It covers crashes and power loss, even when Extra Shot is not running. macOS may show a "Background Items Added" notice when it is installed.
+- **Installs a boot-time reset** at `/Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist`, which runs `pmset -a disablesleep 0` at every startup. It covers crashes and power loss, even when ExtraShot is not running. macOS may show a "Background Items Added" notice when it is installed.
 - **Warns at launch** if sleep was left disabled, and offers to re-enable it.
 
 To remove the boot-time reset after deleting the app:
@@ -184,9 +184,9 @@ To remove the boot-time reset after deleting the app:
 sudo rm /Library/LaunchDaemons/com.lifefeel.extrashot.reset-sleep.plist
 ```
 
-Until version 1.6.1 the app was called SteamPack, and its boot-time reset was `com.lifefeel.steampack.reset-sleep.plist`. Extra Shot removes it when it installs its own, the next time it has your password.
+Until version 1.6.1 the app was called SteamPack, and its boot-time reset was `com.lifefeel.steampack.reset-sleep.plist`. ExtraShot removes it when it installs its own, the next time it has your password.
 
-When moving from SteamPack, the app identifier changes from `com.lifefeel.steampack` to `com.lifefeel.extrashot`. Your settings and saved password move over by themselves, but macOS may ask once to allow Keychain access. Turn off **Start at Login** in SteamPack before deleting it, then turn it on in Extra Shot.
+When moving from SteamPack, the app identifier changes from `com.lifefeel.steampack` to `com.lifefeel.extrashot`. Your settings and saved password move over by themselves, but macOS may ask once to allow Keychain access. The prompt names the old item, `com.lifefeel.steampack.sudo`: ExtraShot reads SteamPack's saved password from it once, then deletes it. Click **Always Allow**. Turn off **Start at Login** in SteamPack before deleting it, then turn it on in ExtraShot.
 
 ---
 
@@ -231,7 +231,7 @@ extrashot/
 
 ## 💖 Support
 
-Extra Shot is free and open source. It is not notarized by Apple yet, which is why macOS warns on the first launch. Notarizing needs an Apple Developer membership, which costs US$99 a year. If Extra Shot is useful to you, [sponsoring on GitHub](https://github.com/sponsors/lifefeel) helps cover it.
+ExtraShot is free and open source. It is not notarized by Apple yet, which is why macOS warns on the first launch. Notarizing needs an Apple Developer membership, which costs US$99 a year. If ExtraShot is useful to you, [sponsoring on GitHub](https://github.com/sponsors/lifefeel) helps cover it.
 
 ---
 
@@ -239,9 +239,9 @@ Extra Shot is free and open source. It is not notarized by Apple yet, which is w
 
 For years I kept my Mac awake with [Caffeine](https://www.intelliscapesolutions.com/apps/caffeine). When a macOS update stopped it from working for a while, I found [KeepingYouAwake](https://github.com/newmarcel/KeepingYouAwake), and it became part of my daily setup for a long time.
 
-Later I started using SteamPack, which began as [tykimos/steampack](https://github.com/tykimos/steampack), to keep my Mac awake even with the lid closed. For a while I ran it side by side with KeepingYouAwake. The two did so much of the same job that I decided to bring them together in one app. It was called SteamPack until it was renamed Extra Shot.
+Later I started using SteamPack, which began as [tykimos/steampack](https://github.com/tykimos/steampack), to keep my Mac awake even with the lid closed. For a while I ran it side by side with KeepingYouAwake. The two did so much of the same job that I decided to bring them together in one app. It was called SteamPack until it was renamed ExtraShot.
 
-Extra Shot stands on the ideas of these apps. Thank you to everyone who built them and to everyone who helped shape this one.
+ExtraShot stands on the ideas of these apps. Thank you to everyone who built them and to everyone who helped shape this one.
 
 ---
 

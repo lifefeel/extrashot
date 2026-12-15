@@ -1,10 +1,10 @@
-# Extra Shot
+# ExtraShot
 
 macOS menu bar app (Swift/AppKit, no Xcode project). Build with `scripts/build.sh`, package with `scripts/create-dmg.sh`, regenerate the app icon with `scripts/make-icon.sh`.
 
 ## Language
 
-Extra Shot is public, so everything in the repository is English first:
+ExtraShot is public, so everything in the repository is English first:
 
 - README.md is the main page; README_ko.md is the Korean companion and must say the same thing.
 - Commit messages, code comments and release notes are in English.

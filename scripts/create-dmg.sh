@@ -4,9 +4,9 @@ set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_DIR="$PROJECT_ROOT/build"
 DIST_DIR="$PROJECT_ROOT/dist"
-APP_BUNDLE="$BUILD_DIR/Extra Shot.app"
+APP_BUNDLE="$BUILD_DIR/ExtraShot.app"
 DMG_NAME="ExtraShot"
-VOLUME_NAME="Extra Shot"
+VOLUME_NAME="ExtraShot"
 
 [ -d "$APP_BUNDLE" ] || { echo "Error: Build first (scripts/build.sh)"; exit 1; }
 

@@ -52,7 +52,7 @@ enum PowerGuard {
         set { UserDefaults.standard.set(newValue, forKey: "onlyWhilePluggedIn") }
     }
 
-    /// Set when the user turns Extra Shot off while plugged in (Turn Off, unchecking the level,
+    /// Set when the user turns ExtraShot off while plugged in (Turn Off, unchecking the level,
     /// or a Keep Awake For timer ending): connecting the adapter then turns nothing on, until
     /// the user turns a level on again. Kept across launches, so Start at Login does not undo it.
     static var adapterPausedByUser: Bool {

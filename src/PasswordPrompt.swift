@@ -3,7 +3,7 @@ import Cocoa
 struct PasswordPrompt {
     static func show(message: String = "Enter your sudo password") -> String? {
         let alert = NSAlert()
-        alert.messageText = "Extra Shot"
+        alert.messageText = "ExtraShot"
         alert.informativeText = message
         alert.alertStyle = .informational
         alert.addButton(withTitle: "OK")
