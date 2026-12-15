@@ -46,7 +46,7 @@ SteamPack은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 - **실시간 카운트다운** — 남은 시간이 메뉴바에 표시
 - **로그인 시 자동 실행** — 로그인 시 자동으로 시작하는 옵션
 - **안전한 비밀번호 저장** — sudo 비밀번호를 macOS Keychain에 저장
-- **전원 어댑터 연동** — 어댑터를 꽂으면 자동으로 깨어 있고, 뽑으면 해제
+- **전원 어댑터 연동** — 어댑터를 꽂으면 자동으로 깨어 있고, 뽑으면 덮개를 닫았을 때 잠들도록 낮춤(선택)
 - **배터리 지킴이** — 배터리 부족·과열 시 다시 잠들 수 있게 되돌림
 - **깨어 있는 채로 남지 않음** — 종료할 때와 부팅할 때마다 잠자기를 되돌림 (크래시·전원 꺼짐 포함)
 - **제로 풋프린트** — 도크 아이콘 없음, 창 없음, 메뉴바 아이콘만
@@ -154,20 +154,21 @@ flowchart TB
 
 ### 전원 어댑터 연동 (Power Adapter)
 
-- **When Plugged In** — *Do Nothing*(기본) / *Keep Awake* / *Keep Awake With Lid Closed*. 어댑터를 꽂으면 그 단계를 켭니다. SteamPack이 시작될 때 이미 꽂혀 있어도 켭니다. 단계를 올리기만 하고 꽂는 순간에만 동작하므로, 꽂힌 상태에서 직접 끄거나 타이머가 끝나면 다음에 다시 꽂을 때까지 그대로 둡니다. 연결이 안정될 때까지 약 3초 기다리고, 비밀번호를 묻지 않으며(Lid Closed는 저장된 비밀번호 사용), 과열 중에는 켜지 않습니다. **Keep Awake For** 타이머가 돌고 있었다면 어댑터가 넘겨받고 타이머는 취소합니다.
-- **Enable Sleep When Unplugged** — 어댑터를 뽑으면 모든 단계를 끕니다 (기본은 꺼짐).
+- **When Plugged In** — *Do Nothing*(기본) / *Keep Awake* / *Keep Awake With Lid Closed*. 어댑터를 꽂으면 그 단계를 켭니다. SteamPack이 시작될 때 이미 꽂혀 있어도 켭니다. 단계를 올리기만 하고 꽂는 순간에만 동작합니다. 어댑터를 꽂은 채로 SteamPack을 직접 끄면(**Turn Off**, 체크된 단계를 다시 고르기, **Keep Awake For** 타이머 종료) 메뉴에서 단계를 다시 켜거나 **When Plugged In** 항목을 고를 때까지 어댑터를 꽂아도 아무것도 켜지 않습니다. 이때 하위 메뉴에 *When Plugged In (Paused)*로 표시됩니다. 이 상태는 앱을 다시 실행해도 기억하므로 **Start at Login**으로 저절로 켜지지 않습니다. 배터리로 쓰는 중에 끄거나 Battery Guard가 끈 경우는 멈추지 않습니다. 연결이 안정될 때까지 약 3초 기다리고, 비밀번호를 묻지 않으며(Lid Closed는 저장된 비밀번호 사용), 과열 중에는 켜지 않습니다. **Keep Awake For** 타이머가 돌고 있었다면 어댑터가 넘겨받고 타이머는 취소합니다.
+- **Enable Sleep When Unplugged** — 어댑터를 뽑으면 Keep Awake With Lid Closed를 Keep Awake로 낮춰, 가방에 넣듯 덮개를 닫으면 잠들게 합니다. Keep Awake는 그대로 둡니다. 배터리로 쓰는 동안에는 Keep Awake With Lid Closed를 켤 수 없습니다. SteamPack이 켜지 않은 Lid Closed 설정(비정상 종료나 다른 도구가 남긴 것)은 낮추지 않고 끕니다 (기본은 꺼짐).
 
-둘 다 설정하면 어댑터를 따라갑니다: 꽂을 때마다 깨어 있고, 뽑을 때마다 평소처럼 잠듭니다. 어댑터가 켠 경우 상태 줄에 *· Power Adapter*가 표시됩니다. 배터리가 없는 Mac에서는 비활성화됩니다.
+둘 다 설정하면 어댑터를 따라갑니다: 꽂을 때마다 깨어 있고(골랐다면 덮개를 닫아도), 뽑은 뒤에는 덮개를 닫으면 잠듭니다. 어댑터가 켠 경우 상태 줄에 *· Power Adapter*가 표시됩니다. 배터리가 없는 Mac에서는 비활성화됩니다.
 
 ### 배터리 지킴이 (Battery Guard)
 
 어느 단계든 켜져 있는 동안 다음 경우에는 SteamPack이 끕니다:
 
 - **배터리가 부족할 때** — 배터리로 동작 중이고 잔량이 **Battery Guard**에서 고른 기준(끄기 / 10% / 20% / 30%, 기본 20%) 이하일 때. 어댑터에 연결되어 있으면 동작하지 않습니다.
-- **어댑터를 뽑았을 때** — **Power Adapter → Enable Sleep When Unplugged**를 켠 경우에만 (기본은 꺼짐).
 - **맥이 과열될 때** — macOS가 심각한 과열 상태를 알릴 때. 항상 켜져 있습니다.
 
-Lid Closed 단계에서 덮개가 닫혀 있으면 바로 잠들게 합니다. 이미 위 조건에 해당하면 단계를 켜려 해도 켜지 않고 이유를 알려줍니다.
+또 **어댑터를 뽑으면** Keep Awake With Lid Closed를 Keep Awake로 낮춥니다. **Power Adapter → Enable Sleep When Unplugged**를 켠 경우에만 해당합니다 (기본은 꺼짐).
+
+Lid Closed 단계에서 덮개가 닫혀 있으면 바로 잠들게 합니다. 이미 위 조건에 해당하거나, 어댑터를 뽑은 상태에서 Keep Awake With Lid Closed를 고르면 켜지 않고 이유를 알려줍니다.
 
 ### 잠자기는 항상 복구됩니다
 

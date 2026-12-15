@@ -46,7 +46,7 @@ SteamPack is a **lightweight macOS menu bar utility** that keeps your Mac awake 
 - **Live countdown** — Remaining time displayed in the menu bar
 - **Start at Login** — Optional auto-start when you log in
 - **Secure password storage** — sudo password stored in macOS Keychain
-- **Power Adapter** — Keep the Mac awake automatically when the adapter is connected, and stop when unplugged
+- **Power Adapter** — Keep the Mac awake automatically when the adapter is connected, and (optionally) stop keeping it awake with the lid closed when unplugged
 - **Battery Guard** — Lets the Mac sleep again when the battery runs low or the Mac overheats
 - **Never stuck awake** — Sleep is re-enabled on quit and at every boot, even after a crash or power loss
 - **Zero footprint** — No dock icon, no window, just a menu bar icon
@@ -154,20 +154,21 @@ flowchart TB
 
 ### Power Adapter
 
-- **When Plugged In** — *Do Nothing* (default), *Keep Awake* or *Keep Awake With Lid Closed*. Turns that level on when the power adapter is connected, and when SteamPack starts while already on the adapter. It only raises the level, and only at the moment of connecting: if you turn it off yourself while plugged in, or a timer ends, it stays off until the next time you connect. It waits about 3 seconds for the connection to settle, never asks for the password (Keep Awake With Lid Closed uses the saved one), and does nothing while the Mac is overheating. If a **Keep Awake For** timer is running, the adapter takes over and cancels it.
-- **Enable Sleep When Unplugged** — turns every level off when the adapter is disconnected (off by default).
+- **When Plugged In** — *Do Nothing* (default), *Keep Awake* or *Keep Awake With Lid Closed*. Turns that level on when the power adapter is connected, and when SteamPack starts while already on the adapter. It only raises the level, and only at the moment of connecting. If you turn SteamPack off yourself while plugged in (**Turn Off**, choosing the checked level, or a **Keep Awake For** timer ending), connecting the adapter turns nothing on until you turn a level on from the menu again or choose a **When Plugged In** option; the submenu then reads *When Plugged In (Paused)*. This is remembered across launches, so **Start at Login** does not turn it back on. Turning it off on battery, or Battery Guard turning it off, does not pause it. It waits about 3 seconds for the connection to settle, never asks for the password (Keep Awake With Lid Closed uses the saved one), and does nothing while the Mac is overheating. If a **Keep Awake For** timer is running, the adapter takes over and cancels it.
+- **Enable Sleep When Unplugged** — when the adapter is disconnected, Keep Awake With Lid Closed steps down to Keep Awake, so the Mac sleeps when you close the lid, as in a bag. Keep Awake stays on. While on battery, Keep Awake With Lid Closed cannot be turned on. A lid-closed setting SteamPack did not turn on (left by a crash or another tool) is turned off instead (off by default).
 
-With both set, the Mac follows the adapter: awake each time you plug in, sleeping normally each time you unplug. The status line shows *· Power Adapter* when the adapter turned it on. These options are greyed out on Macs without a battery.
+With both set, the Mac follows the adapter: awake (with the lid closed, if chosen) each time you plug in, and sleeping when you close the lid after you unplug. The status line shows *· Power Adapter* when the adapter turned it on. These options are greyed out on Macs without a battery.
 
 ### Battery Guard
 
 While either level is on, SteamPack turns it off when:
 
 - **The battery is low** — on battery power at or below the level set under **Battery Guard** (Off / 10% / 20% / 30% or lower, default 20%). Not used while on the power adapter.
-- **The adapter is unplugged** — only if **Power Adapter → Enable Sleep When Unplugged** is checked (off by default).
 - **The Mac overheats** — when macOS reports a serious thermal state. Always on.
 
-If the lid is closed (at the Lid Closed level), SteamPack also puts the Mac to sleep right away. If one of these already applies, turning a level on explains why instead.
+It also steps Keep Awake With Lid Closed down to Keep Awake when **the adapter is unplugged**, only if **Power Adapter → Enable Sleep When Unplugged** is checked (off by default).
+
+If the lid is closed (at the Lid Closed level), SteamPack also puts the Mac to sleep right away. If one of these already applies, or the adapter is unplugged and you choose Keep Awake With Lid Closed, SteamPack explains why instead of turning it on.
 
 ### Sleep is always restored
 

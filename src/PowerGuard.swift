@@ -3,8 +3,9 @@ import IOKit
 import IOKit.ps
 import CoreGraphics
 
-/// Decides when sleep must be re-enabled for safety while it is disabled:
-/// low battery, power adapter unplugged (if the user asked for that), or overheating.
+/// Decides how far the Mac may stay awake right now: low battery and overheating allow
+/// no level at all, and an unplugged adapter (if the user asked for that) allows Keep Awake
+/// but not Keep Awake With Lid Closed.
 enum PowerGuard {
     struct PowerStatus {
         let onBattery: Bool
@@ -27,6 +28,15 @@ enum PowerGuard {
                 return "Your Mac is getting too hot."
             }
         }
+
+        /// The highest level that may stay on. Unplugging only rules out the lid-closed
+        /// level: Keep Awake still lets the Mac sleep when the lid closes, as in a bag.
+        var highestAllowedLevel: AwakeLevel {
+            switch self {
+            case .unplugged: return .awake
+            case .lowBattery, .overheated: return .off
+            }
+        }
     }
 
     static let thresholdOptions = [10, 20, 30]
@@ -40,6 +50,14 @@ enum PowerGuard {
     static var onlyWhilePluggedIn: Bool {
         get { UserDefaults.standard.bool(forKey: "onlyWhilePluggedIn") }
         set { UserDefaults.standard.set(newValue, forKey: "onlyWhilePluggedIn") }
+    }
+
+    /// Set when the user turns SteamPack off while plugged in (Turn Off, unchecking the level,
+    /// or a Keep Awake For timer ending): connecting the adapter then turns nothing on, until
+    /// the user turns a level on again. Kept across launches, so Start at Login does not undo it.
+    static var adapterPausedByUser: Bool {
+        get { UserDefaults.standard.bool(forKey: "adapterPausedByUser") }
+        set { UserDefaults.standard.set(newValue, forKey: "adapterPausedByUser") }
     }
 
     /// The awake level to turn on when the power adapter is connected (and when the app
@@ -116,13 +134,20 @@ enum PowerGuard {
             return .overheated
         }
         guard status.onBattery else { return nil }
-        if onlyWhilePluggedIn {
-            return .unplugged
-        }
+        // Low battery first: it allows less than an unplugged adapter does.
         if threshold > 0, let percent = status.batteryPercent, percent <= threshold {
             return .lowBattery(percent: percent, threshold: threshold)
         }
+        if onlyWhilePluggedIn {
+            return .unplugged
+        }
         return nil
+    }
+
+    /// True when `level` may be on right now.
+    static func allows(_ level: AwakeLevel) -> Bool {
+        guard let reason = currentReason() else { return true }
+        return level.rawValue <= reason.highestAllowedLevel.rawValue
     }
 
     static func currentReason() -> Reason? {
