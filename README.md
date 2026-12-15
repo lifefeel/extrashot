@@ -46,7 +46,7 @@ SteamPack is a **lightweight macOS menu bar utility** that keeps your Mac awake 
 - **Live countdown** — Remaining time displayed in the menu bar
 - **Start at Login** — Optional auto-start when you log in
 - **Secure password storage** — sudo password stored in macOS Keychain
-- **Power Adapter** — Keep the Mac awake automatically when the adapter is connected, and stop keeping it awake with the lid closed when unplugged
+- **Power Adapter** — Keep the Mac awake automatically when the adapter is connected, and (optionally) stop keeping it awake with the lid closed when unplugged
 - **Battery Guard** — Lets the Mac sleep again when the battery runs low or the Mac overheats
 - **Never stuck awake** — Sleep is re-enabled on quit and at every boot, even after a crash or power loss
 - **Zero footprint** — No dock icon, no window, just a menu bar icon
@@ -168,7 +168,7 @@ While either level is on, SteamPack turns it off when:
 
 It also steps Keep Awake With Lid Closed down to Keep Awake when **the adapter is unplugged**, only if **Power Adapter → Enable Sleep When Unplugged** is checked (off by default).
 
-If the lid is closed (at the Lid Closed level), SteamPack also puts the Mac to sleep right away. If one of these already applies, turning a level on explains why instead.
+If the lid is closed (at the Lid Closed level), SteamPack also puts the Mac to sleep right away. If one of these already applies, or the adapter is unplugged and you choose Keep Awake With Lid Closed, SteamPack explains why instead of turning it on.
 
 ### Sleep is always restored
 

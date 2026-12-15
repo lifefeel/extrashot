@@ -43,6 +43,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var needsRecheck = false
     private var isCheckQueued = false
     private var isGuardAlertShown = false
+    // Set while the user's own change (a menu choice, the timer ending) waits on sudo: a guard
+    // pass in between would act on the old level, and could turn Keep Awake back on.
+    private var isUserChangingLevel = false
 
     // Scheduled sleep timer
     private var sleepTimer: Timer?
@@ -113,6 +116,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if adapterTracker.settle(onAdapter: onAdapter) {
             isPlugInPending = true
             requestPowerGuardCheck()
+        } else if !onAdapter && disabledBy == .adapter {
+            disabledBy = nil  // the adapter that turned it on is gone
+            updateMenu()
         }
     }
 
@@ -127,13 +133,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Re-enables sleep when the battery is low, the adapter is unplugged (if the user
-    /// asked for that) or the Mac is overheating. With the lid closed and no external
-    /// display it also puts the Mac to sleep at once, since a closed Mac does not go to
-    /// sleep just because sleep is allowed again.
+    /// Lowers the level when the battery is low, the adapter is unplugged (if the user
+    /// asked for that) or the Mac is overheating (see restoreSleepIfNeeded). With the lid
+    /// closed and no external display it also puts the Mac to sleep at once, since a closed
+    /// Mac does not go to sleep just because sleep is allowed again.
     private func enforcePowerGuard() {
         guard !isQuitting else { return }
-        if isEnforcing {
+        if isEnforcing || isUserChangingLevel {
             needsRecheck = true
             return
         }
@@ -219,12 +225,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Lowers the level to what a PowerGuard reason allows: an unplugged adapter steps Keep
     /// Awake With Lid Closed down to Keep Awake, low battery and overheating turn every
-    /// level off. Returns the alert to show.
+    /// level off. A lid-closed setting SteamPack did not turn on (left over, another tool),
+    /// or one left while the adapter is paused, is turned off instead of stepped down.
+    /// Returns the alert to show.
     private func restoreSleepIfNeeded() -> (String?, String)? {
         guard let reason = PowerGuard.currentReason(),
               level.rawValue > reason.highestAllowedLevel.rawValue else { return nil }
         let wasLidClosedLevel = sleepToggle.isDisableSleep
         let lidClosed = PowerGuard.isLidClosed
+        let ownerBefore = disabledBy
+        let mayStepDown = reason.highestAllowedLevel == .awake && disabledBy != nil
+            && !PowerGuard.adapterPausedByUser
 
         if wasLidClosedLevel {
             // No password prompt while the lid is closed: nobody may be looking.
@@ -241,13 +252,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         // Stepping down keeps the timer and who turned it on, except the adapter, now gone.
-        let keepsAwake = reason.highestAllowedLevel == .awake && keepAwake.activate()
+        // The sudo call above ran the run loop: re-check that nothing turned it off meanwhile.
+        let stillWanted = mayStepDown && disabledBy != nil && !PowerGuard.adapterPausedByUser
+        let keepsAwake = stillWanted && keepAwake.activate()
+        let keepAwakeRefused = stillWanted && !keepsAwake
         if keepsAwake {
             if disabledBy == .adapter { disabledBy = nil }
         } else {
-            if reason.highestAllowedLevel == .awake {
-                NSLog("SteamPack: macOS refused Keep Awake after unplugging; sleep is fully enabled")
-            }
             keepAwake.deactivate()
             cancelScheduledSleep()
         }
@@ -259,13 +270,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if wasLidClosedLevel && lidClosed && !PowerGuard.hasExternalDisplay {
             PowerGuard.sleepNow()
         }
-        // With both Power Adapter options on, the level simply follows the adapter: unplugging
-        // is expected to lower it, so the menu bar icon is enough.
-        if case .unplugged = reason, PowerGuard.plugInLevel != .off {
-            return nil
-        }
         // pmset sleepnow returns at once, so the alert usually opens just before sleep
         // and is there on wake.
+        if keepAwakeRefused {
+            return (nil, "\(reason.message) SteamPack switched to Keep Awake, but macOS refused to keep your Mac awake, so it sleeps as usual.")
+        }
+        // A level the adapter turned on simply follows it: unplugging is expected to lower
+        // it, so the menu bar icon is enough.
+        if case .unplugged = reason, ownerBefore == .adapter {
+            return nil
+        }
         if keepsAwake {
             return ("Switched to Keep Awake", "\(reason.message) Your Mac stays awake while the lid is open, and sleeps when you close it.")
         }
@@ -292,7 +306,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Sleep disabled at launch means no running SteamPack owns the setting:
     /// it was left behind by a crash, a forced quit, or another tool.
     private func offerToRestoreLeftoverSetting() {
-        // If the power guard applies, it re-enables sleep right after launch and says why.
+        // If the power guard applies, it turns sleep back on right after launch and says why.
         guard sleepToggle.isDisableSleep, PowerGuard.allows(.lidClosed) else { return }
         // On the adapter with "When Plugged In: With Lid Closed", disabled is what the user wants.
         if PowerGuard.plugInLevel == .lidClosed && !PowerGuard.adapterPausedByUser
@@ -676,6 +690,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func timerFired() {
         sleepTimer = nil
         guard !isQuitting else { return }
+        if isEnforcing || isUserChangingLevel {
+            // A guard pass or a menu choice is waiting on sudo: end the timer right after it.
+            sleepTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { [weak self] _ in
+                self?.timerFired()
+            }
+            return
+        }
+        isUserChangingLevel = true
+        defer { userChangeFinished() }
         countdownTimer?.invalidate()
         countdownTimer = nil
         timerEndDate = nil
@@ -730,12 +753,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// cancels the timer. Turning off pauses the adapter; turning a level on resumes it.
     private func chooseLevel(_ target: AwakeLevel) {
         settleAdapterQuietly()
+        isUserChangingLevel = true
+        defer { userChangeFinished() }
         if setLevel(target) {
             disabledBy = target == .off ? nil : .user
             PowerGuard.adapterPausedByUser = target == .off
             cancelScheduledSleep()  // also refreshes the menu
         } else {
             updateMenu()
+        }
+    }
+
+    /// Runs the guard check that waited for the user's change, if one came in meanwhile.
+    private func userChangeFinished() {
+        isUserChangingLevel = false
+        if needsRecheck && !isEnforcing {
+            needsRecheck = false
+            requestPowerGuardCheck()
         }
     }
 
