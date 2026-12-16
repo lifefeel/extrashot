@@ -1,4 +1,5 @@
 import Foundation
+import IOKit
 
 class SleepToggle {
     private(set) var status = SleepStatus()
@@ -30,7 +31,18 @@ class SleepToggle {
         process.waitUntilExit()
         guard process.terminationReason == .exit, process.terminationStatus == 0,
               let output = String(data: data, encoding: .utf8) else { return .unknown }
-        return SleepStatus.parse(output)
+        return SleepStatus.parse(output, onMissing: Self.registryStatus)
+    }
+
+    private static func registryStatus() -> SleepStatus.Reading {
+        let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard root != 0 else { return .unknown }
+        defer { IOObjectRelease(root) }
+        guard let value = IORegistryEntryCreateCFProperty(root, "SleepDisabled" as CFString,
+                                                         kCFAllocatorDefault, 0)?.takeRetainedValue(),
+              CFGetTypeID(value) == CFBooleanGetTypeID(), let disabled = value as? Bool
+        else { return .unknown }
+        return disabled ? .disabled : .enabled
     }
 
     enum ToggleResult {
