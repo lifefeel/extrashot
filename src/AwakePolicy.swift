@@ -13,12 +13,19 @@ struct SleepStatus {
     /// Never discard a recovery mechanism on a stale or failed read.
     var allowsCleanup: Bool { reading == .enabled }
 
-    static func parse(_ output: String) -> Reading {
+    static func parse(_ output: String, onMissing: () -> Reading = { .unknown }) -> Reading {
         var result: Reading?
+        var inCurrentSettings = false
+        var hasSleepTimer = false
         for line in output.split(whereSeparator: \.isNewline) {
             let fields = line.split(whereSeparator: \.isWhitespace)
-            guard let key = fields.first?.lowercased(),
-                  key == "sleepdisabled" || key == "disablesleep" else { continue }
+            guard let key = fields.first?.lowercased() else { continue }
+            if fields == ["Currently", "in", "use:"] { inCurrentSettings = true }
+            if inCurrentSettings, key == "sleep", fields.count >= 2, UInt(fields[1]) != nil {
+                hasSleepTimer = true
+            }
+            guard key.hasPrefix("sleepdisabled") || key.hasPrefix("disablesleep") else { continue }
+            guard key == "sleepdisabled" || key == "disablesleep" else { return .unknown }
             guard fields.count == 2, result == nil else { return .unknown }
             switch fields[1] {
             case "0": result = .enabled
@@ -26,7 +33,10 @@ struct SleepStatus {
             default: return .unknown
             }
         }
-        return result ?? .unknown
+        if let result { return result }
+        // Some Macs omit the system-wide key. The timer identifies a valid report,
+        // but its numeric value says nothing about the system-wide override.
+        return hasSleepTimer ? onMissing() : .unknown
     }
 }
 

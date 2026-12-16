@@ -14,6 +14,25 @@ for invalid in ["", "sleep 1", "SleepDisabled", "SleepDisabled 11", "SleepDisabl
     check(SleepStatus.parse(invalid) == .unknown)
 }
 
+// On some Macs, pmset lists the timers but omits the system-wide override.
+let missingOverride = """
+System-wide power settings:
+Currently in use:
+ standby              1
+ sleep                1 (sleep prevented by powerd)
+ displaysleep         2
+"""
+check(SleepStatus.parse(missingOverride) { .enabled } == .enabled)
+check(SleepStatus.parse(missingOverride) { .disabled } == .disabled)
+check(SleepStatus.parse(missingOverride) { .unknown } == .unknown)
+check(SleepStatus.parse(missingOverride + "\n SleepDisabled 1") { fatalError() } == .disabled)
+check(SleepStatus.parse(missingOverride + "\n disablesleep 0") { fatalError() } == .enabled)
+for invalid in ["", "sleep 1", "Currently in use:\n sleep invalid", "System-wide power settings:",
+                missingOverride + "\n SleepDisabled: 1", missingOverride + "\n SleepDisabled 2",
+                missingOverride + "\n SleepDisabled 1\n disablesleep 0"] {
+    check(SleepStatus.parse(invalid) { fatalError("Unexpected fallback") } == .unknown)
+}
+
 var status = SleepStatus()
 check(status.reading == .unknown && !status.needsRestore)
 status.record(.disabled)
