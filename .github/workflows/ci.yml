@@ -21,6 +21,10 @@ jobs:
           persist-credentials: false
       - name: Test power and recovery policies
         run: bash scripts/test.sh
+      - name: Test control panel and idle sleep assertions
+        run: |
+          bash scripts/test-panel.sh
+          bash scripts/test-display.sh
       - name: Build and verify both architectures
         run: |
           bash scripts/build.sh

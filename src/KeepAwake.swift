@@ -11,34 +11,51 @@ enum AwakeLevel: Int {
     case lidClosed = 2
 }
 
-/// Keeps the Mac and its display from sleeping when idle, like `caffeinate -di`: one
-/// assertion for the display and one for the system, so the Mac stays awake even if
-/// the display is put to sleep some other way (hot corner, locking the screen).
-/// macOS drops the assertion by itself when the app quits or crashes, so unlike
-/// `pmset disablesleep` it can never be left behind. It does not stop sleep when
-/// the lid is closed.
+/// Both modes prevent idle display sleep. A deliberate lock can still turn the
+/// screen off. Only the open-lid mode needs a separate idle system assertion.
 final class KeepAwake {
-    private var assertionIDs: [IOPMAssertionID] = []
-    var isActive: Bool { !assertionIDs.isEmpty }
+    private var displayID: IOPMAssertionID?
+    private var systemID: IOPMAssertionID?
 
-    /// Returns false if macOS refused an assertion.
+    // A display-only assertion must never turn a cleared pmset flag into .awake.
+    var preventsIdleSystemSleep: Bool { systemID != nil }
+    var keepsDisplayAwake: Bool { displayID != nil }
+
+    private func acquire(_ type: String) -> IOPMAssertionID? {
+        var id: IOPMAssertionID = 0
+        guard IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                                          "ExtraShot: Keep Awake" as CFString, &id) == kIOReturnSuccess
+        else { return nil }
+        return id
+    }
+
     @discardableResult
     func activate() -> Bool {
-        guard !isActive else { return true }
-        for type in [kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionTypePreventUserIdleSystemSleep] {
-            var id: IOPMAssertionID = 0
-            guard IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                              "ExtraShot: Keep Awake" as CFString, &id) == kIOReturnSuccess else {
-                deactivate()
-                return false
-            }
-            assertionIDs.append(id)
+        if systemID == nil { systemID = acquire(kIOPMAssertionTypePreventUserIdleSystemSleep) }
+        guard systemID != nil else { return false }
+        if displayID == nil { displayID = acquire(kIOPMAssertionTypePreventUserIdleDisplaySleep) }
+        guard displayID != nil else {
+            deactivate()
+            return false
         }
         return true
     }
 
-    func deactivate() {
-        assertionIDs.forEach { IOPMAssertionRelease($0) }
-        assertionIDs = []
+    /// Call after pmset succeeds. Keep the display assertion across mode changes.
+    @discardableResult
+    func activateForLidClosed() -> Bool {
+        if displayID == nil { displayID = acquire(kIOPMAssertionTypePreventUserIdleDisplaySleep) }
+        if let systemID { IOPMAssertionRelease(systemID) }
+        systemID = nil
+        return keepsDisplayAwake
     }
+
+    func deactivate() {
+        if let displayID { IOPMAssertionRelease(displayID) }
+        if let systemID { IOPMAssertionRelease(systemID) }
+        displayID = nil
+        systemID = nil
+    }
+
+    deinit { deactivate() }
 }

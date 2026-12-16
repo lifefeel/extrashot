@@ -29,6 +29,7 @@ swiftc \
     -framework IOKit \
     -o "$APP_BUNDLE/Contents/MacOS/ExtraShot-arm64" \
     "$PROJECT_ROOT/src/AppMain.swift" \
+    "$PROJECT_ROOT/src/ControlPanel.swift" \
     "$PROJECT_ROOT/src/AwakePolicy.swift" \
     "$PROJECT_ROOT/src/SleepToggle.swift" \
     "$PROJECT_ROOT/src/BootReset.swift" \
@@ -47,6 +48,7 @@ swiftc \
     -framework IOKit \
     -o "$APP_BUNDLE/Contents/MacOS/ExtraShot-x86_64" \
     "$PROJECT_ROOT/src/AppMain.swift" \
+    "$PROJECT_ROOT/src/ControlPanel.swift" \
     "$PROJECT_ROOT/src/AwakePolicy.swift" \
     "$PROJECT_ROOT/src/SleepToggle.swift" \
     "$PROJECT_ROOT/src/BootReset.swift" \

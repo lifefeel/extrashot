@@ -3,6 +3,8 @@ import ServiceManagement
 
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var statusItem: NSStatusItem!
+    private var controlPanel: ControlPanel?
+    private var panelShortcut: PanelShortcut?
     let sleepToggle = SleepToggle()
     let keepAwake = KeepAwake()
 
@@ -21,7 +23,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The current level. pmset is the truth for .lidClosed: it may also be set by
     /// a crashed ExtraShot or another tool.
     private var level: AwakeLevel {
-        AwakePolicy.level(status: sleepToggle.status, assertionActive: keepAwake.isActive)
+        AwakePolicy.level(status: sleepToggle.status, assertionActive: keepAwake.preventsIdleSystemSleep)
     }
 
     /// Who turned the current level on, shown in the status line. nil when unknown (left over, another tool).
@@ -66,6 +68,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         setupMenu()
+        panelShortcut = PanelShortcut { [weak self] in self?.showControls() }
         updateIcon()
 
         // A missing reset may be intentional. Install only when enabling lid-closed mode.
@@ -73,6 +76,28 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         powerMonitor = PowerMonitor { [weak self] in self?.powerChanged() }
         powerChanged()  // starting on the adapter counts as connecting it
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showControls()
+        return false
+    }
+
+    private func showControls() {
+        guard !isQuitting, let menu = statusItem?.menu else { return }
+        if let modal = NSApp.modalWindow {
+            NSApp.activate(ignoringOtherApps: true)
+            modal.makeKeyAndOrderFront(nil)
+            return
+        }
+        menu.cancelTracking()
+        sleepToggle.refresh()
+        updateMenu()
+        if controlPanel == nil {
+            controlPanel = ControlPanel(menu: menu, shortcutAvailable: panelShortcut != nil)
+        }
+        controlPanel?.updateStatus(statusText())
+        controlPanel?.present()
     }
 
     private func powerChanged() {
@@ -203,9 +228,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let error = bootResetError(password: password) { return error }
         switch sleepToggle.setDisableSleep(true, password: password) {
         case .success:
-            keepAwake.deactivate()  // not needed at this level
+            let displayActive = keepAwake.activateForLidClosed()
             adapterTookOver()
-            return nil
+            return displayActive ? nil : displayWarning
         case .wrongPassword:
             return "\(failure): the saved password is incorrect. Use Change Password, then choose Keep Awake With Lid Closed from the menu."
         case .failed(let error):
@@ -299,6 +324,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private let displayWarning = "Lid-closed mode is on, but macOS could not prevent idle display sleep."
+
+    private func keepDisplayAwakeWithLidClosed() {
+        if !keepAwake.activateForLidClosed() { showError(displayWarning) }
+    }
+
     /// Sleep disabled at launch means no running ExtraShot owns the setting:
     /// it was left behind by a crash, a forced quit, or another tool.
     private func offerToRestoreLeftoverSetting() {
@@ -308,6 +339,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if PowerGuard.plugInLevel == .lidClosed && !PowerGuard.adapterPausedByUser
             && PowerGuard.hasBattery && !PowerGuard.currentStatus().onBattery {
             disabledBy = .adapter
+            keepDisplayAwakeWithLidClosed()
             updateMenu()
             return
         }
@@ -320,6 +352,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         alert.addButton(withTitle: "Keep Disabled")
         if alert.runModal() == .alertFirstButtonReturn {
             setSleepDisabled(false)
+        } else {
+            keepDisplayAwakeWithLidClosed()
         }
         updateMenu()
     }
@@ -354,14 +388,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return false
             }
             if sleepToggle.status.needsRestore && !setSleepDisabled(false) {
-                keepAwake.deactivate()  // still at .lidClosed, which does not need it
+                keepAwake.activateForLidClosed()  // pmset still blocks system sleep
                 return false
             }
             requestPowerGuardCheck()
             return true
         case .lidClosed:
             guard sleepToggle.status.needsRestore || setSleepDisabled(true) else { return false }
-            keepAwake.deactivate()  // not needed at this level
+            keepDisplayAwakeWithLidClosed()
             return true
         }
     }
@@ -528,6 +562,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func updateIcon() {
+        if controlPanel?.isVisible == true { controlPanel?.updateStatus(statusText()) }
         statusItem.button?.image = MenuBarIcon.image(for: level)
         if sleepToggle.status.reading == .unknown {
             statusItem.button?.title = " ?"
@@ -552,6 +587,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateMenu() {
         if level == .off {
+            // Another tool may have restored sleep while we held only the display assertion.
+            keepAwake.deactivate()
             disabledBy = nil
         }
         statusMenuItem.title = statusText()
@@ -573,6 +610,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         unplugMenuItem.isEnabled = PowerGuard.hasBattery || PowerGuard.onlyWhilePluggedIn
         updateAwakeActivity()
         updateIcon()
+        if controlPanel?.isVisible == true { controlPanel?.refresh() }
     }
 
     private func updateAwakeActivity() {

@@ -49,7 +49,7 @@ ExtraShot is a **lightweight macOS menu bar utility** that keeps your Mac awake 
 - **Power Adapter** — Keep the Mac awake automatically when the adapter is connected, and (optionally) stop keeping it awake with the lid closed when unplugged
 - **Battery Guard** — Lets the Mac sleep again when the battery runs low or the Mac overheats
 - **Sleep recovery** — ExtraShot attempts to restore sleep on quit and installs a boot reset when enabling lid-closed mode
-- **Zero footprint** — No dock icon, no window, just a menu bar icon
+- **Quick controls** — Press ⌃⌥⌘E or reopen ExtraShot from Spotlight when the menu bar is crowded. No Dock icon.
 - **Universal Binary** — Runs natively on Apple Silicon and Intel
 - **No dependencies** — Pure AppKit, no third-party libraries
 
@@ -87,6 +87,10 @@ open build/ExtraShot.app
 > **Requires:** Xcode Command Line Tools (`xcode-select --install`)
 
 Run `bash scripts/test.sh` to test power transitions and `pmset` parsing without changing system settings.
+
+In a logged-in macOS session, run `bash scripts/test-panel.sh` to check control panel actions and state updates.
+
+Run `bash scripts/test-display.sh` to briefly hold process-scoped power assertions and check their release across mode changes.
 
 `build.sh` signs with the `ExtraShot Local Signing` certificate from your login Keychain if it is there, and ad-hoc otherwise. With the certificate, every build has the same designated requirement, so macOS sees each build as the same app. It does not stop the Keychain prompt after a rebuild: without an Apple-issued certificate, the Keychain still tells builds apart. To create one (once):
 
@@ -129,6 +133,14 @@ In the menu, **Keep Awake** (`⌘K`) and **Keep Awake With Lid Closed** (`⌘T`)
 
 A `?` in the menu bar and **Sleep Status Unknown** mean ExtraShot could not read the sleep setting. Reopen the menu to retry. New sessions and timers are blocked until the setting is known. If lid-closed mode was last confirmed active, **Turn Off** can still attempt to restore sleep.
 
+### Open controls without the menu bar
+
+While ExtraShot is running, press **Control + Option + Command + E** from any app. Alternatively, press **⌘ Space**, search for **ExtraShot** and press Return. Opening the app again from Finder works too. The first launch starts the menu bar app quietly. Reopening it shows the same controls without changing your sleep settings.
+
+Press **Esc** or switch to another app to dismiss the panel. If the shortcut is already taken, reopen ExtraShot via Spotlight or Finder.
+
+Both modes prevent the display from sleeping due to inactivity. Locking your Mac with Touch ID can still turn off the screen without ending the awake session.
+
 ### Menu Bar Icons
 
 The icon is the app icon's cup: the more steam, the more awake.
@@ -146,7 +158,7 @@ The icon is the app icon's cup: the more steam, the more awake.
 
 ## 🔧 How It Works
 
-**Keep Awake** holds `PreventUserIdleDisplaySleep` and `PreventUserIdleSystemSleep` power assertions (the same ones `caffeinate -di` uses). **Keep Awake With Lid Closed** executes `sudo pmset -a disablesleep 1` (and `0` to undo) using the password stored in your macOS Keychain.
+**Keep Awake** holds `PreventUserIdleDisplaySleep` and `PreventUserIdleSystemSleep` power assertions (the same ones `caffeinate -di` uses). **Keep Awake With Lid Closed** keeps the display assertion and executes `sudo pmset -a disablesleep 1` (and `0` to undo) using the password stored in your macOS Keychain.
 
 ```mermaid
 flowchart TB
@@ -179,6 +191,7 @@ flowchart TB
     AWAKE --> ASSERT
     TURNOFF -->|release| ASSERT
     TURNOFF -->|"re-enable sleep"| KEYCHAIN
+    TOGGLE -->|display only| ASSERT
     TOGGLE --> KEYCHAIN
     KEYCHAIN -->|"stdin pipe"| PMSET
     PMSET -->|"State changed"| STATUS
@@ -243,6 +256,7 @@ macOS CI runs tests on pull requests and pushes to main, checks both architectur
 extrashot/
 ├── src/
 │   ├── AwakePolicy.swift      # Sleep status parsing and level transitions
+│   ├── ControlPanel.swift     # Control panel and global shortcut
 │   ├── AppMain.swift          # Entry point, NSStatusItem menu bar
 │   ├── SleepToggle.swift      # pmset execution & state detection
 │   ├── BootReset.swift        # LaunchDaemon that re-enables sleep at boot

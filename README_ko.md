@@ -49,7 +49,7 @@ ExtraShot은 클릭 한 번으로 Mac을 깨어 있게 하는 **경량 macOS 메
 - **전원 어댑터 연동** — 어댑터를 꽂으면 자동으로 깨어 있고, 뽑으면 덮개를 닫았을 때 잠들도록 낮춤(선택)
 - **배터리 지킴이** — 배터리 부족·과열 시 다시 잠들 수 있게 되돌림
 - **잠자기 복구** — 종료할 때 잠자기 복구를 시도하고 덮개 닫힘 유지 모드를 켤 때 부팅 복구 서비스를 설치
-- **제로 풋프린트** — 도크 아이콘 없음, 창 없음, 메뉴바 아이콘만
+- **빠른 제어** — 메뉴바가 가려져도 ⌃⌥⌘E 또는 Spotlight 재실행으로 제어창 열기. Dock 아이콘 없음
 - **Universal Binary** — Apple Silicon과 Intel 네이티브 지원
 - **의존성 없음** — 순수 AppKit, 서드파티 라이브러리 불필요
 
@@ -87,6 +87,10 @@ open build/ExtraShot.app
 > **요구사항:** Xcode Command Line Tools (`xcode-select --install`)
 
 `bash scripts/test.sh`로 전원 설정을 변경하지 않고 상태 전환 규칙과 `pmset` 출력 해석을 테스트할 수 있습니다.
+
+macOS에 로그인한 상태에서 `bash scripts/test-panel.sh`를 실행하면 제어창 동작과 상태 갱신을 검사합니다.
+
+`bash scripts/test-display.sh`는 테스트 프로세스에서만 잠깐 잠자기 방지 요청을 생성하고, 모드를 바꾸거나 끌 때 macOS에 남는 요청을 검사합니다.
 
 `build.sh`는 로그인 키체인에 `ExtraShot Local Signing` 인증서가 있으면 그것으로 서명하고, 없으면 ad-hoc으로 서명합니다. 인증서로 서명하면 모든 빌드의 지정 요구조건(designated requirement)이 같아서, macOS가 빌드마다 같은 앱으로 봅니다. 다만 다시 빌드한 뒤 뜨는 키체인 창은 없어지지 않습니다. Apple이 발급한 인증서가 없으면 키체인은 여전히 빌드를 구별합니다. 인증서 만드는 법(한 번만):
 
@@ -129,6 +133,14 @@ rm -P key.pem cert.pem cert.cnf
 
 메뉴바의 `?`와 **Sleep Status Unknown**은 잠자기 설정 조회에 실패했다는 뜻입니다. 메뉴를 다시 열면 재시도합니다. 상태를 확인할 때까지 새 세션과 타이머 시작을 차단합니다. 이전에 덮개 닫힘 유지가 확인됐다면 **Turn Off**로 복구를 시도할 수 있습니다.
 
+### 메뉴바 없이 제어창 열기
+
+ExtraShot이 실행 중이면 다른 앱을 쓰다가 **Control + Option + Command + E**를 누르세요. 또는 **⌘ Space**로 Spotlight를 열고 **ExtraShot**을 검색해 Return을 누르세요. Finder에서 앱을 다시 열어도 됩니다. 처음 실행하면 메뉴바에만 표시되고, 다시 열면 잠자기 설정을 바꾸지 않고 제어창이 나타납니다.
+
+**Esc**를 누르거나 다른 앱으로 전환하면 제어창이 닫힙니다. 다른 앱이 단축키를 이미 사용 중이면 Spotlight나 Finder에서 ExtraShot을 다시 여세요.
+
+두 모드 모두 입력이 없을 때 디스플레이가 자동으로 꺼지지 않도록 합니다. Touch ID 버튼으로 직접 잠그면 화면이 꺼질 수 있으며, 잠금 자체로 모드가 해제되지는 않습니다.
+
 ### 메뉴바 아이콘
 
 아이콘은 앱 아이콘과 같은 컵입니다. 김이 많을수록 더 깨어 있다는 뜻입니다.
@@ -146,7 +158,7 @@ rm -P key.pem cert.pem cert.cnf
 
 ## 🔧 동작 원리
 
-**Keep Awake**는 `PreventUserIdleDisplaySleep`, `PreventUserIdleSystemSleep` 전원 assertion(`caffeinate -di`와 같은 것)을 잡습니다. **Keep Awake With Lid Closed**는 macOS Keychain에 저장된 비밀번호로 `sudo pmset -a disablesleep 1` (차단) 또는 `0` (허용) 명령어를 실행합니다.
+**Keep Awake**는 `PreventUserIdleDisplaySleep`, `PreventUserIdleSystemSleep` 전원 assertion(`caffeinate -di`와 같은 것)을 잡습니다. **Keep Awake With Lid Closed**는 `PreventUserIdleDisplaySleep`을 유지하고 macOS Keychain에 저장된 비밀번호로 `sudo pmset -a disablesleep 1` (차단) 또는 `0` (허용) 명령어를 실행합니다.
 
 ```mermaid
 flowchart TB
@@ -179,6 +191,7 @@ flowchart TB
     AWAKE --> ASSERT
     TURNOFF -->|해제| ASSERT
     TURNOFF -->|"잠자기 다시 켜기"| KEYCHAIN
+    TOGGLE -->|디스플레이만| ASSERT
     TOGGLE --> KEYCHAIN
     KEYCHAIN -->|"stdin 파이프"| PMSET
     PMSET -->|"상태 변경"| STATUS
@@ -243,6 +256,7 @@ macOS CI는 PR과 main 푸시마다 테스트를 실행하고 두 아키텍처�
 extrashot/
 ├── src/
 │   ├── AwakePolicy.swift      # 잠자기 상태 해석과 단계 전환 규칙
+│   ├── ControlPanel.swift     # 제어창과 전역 단축키
 │   ├── AppMain.swift          # 앱 진입점, NSStatusItem 메뉴바
 │   ├── SleepToggle.swift      # pmset 실행 및 상태 감지
 │   ├── BootReset.swift        # 부팅 시 잠자기를 되돌리는 LaunchDaemon
