@@ -35,6 +35,7 @@ swiftc \
     "$PROJECT_ROOT/src/BootReset.swift" \
     "$PROJECT_ROOT/src/PowerGuard.swift" \
     "$PROJECT_ROOT/src/KeepAwake.swift" \
+    "$PROJECT_ROOT/src/LidDisplay.swift" \
     "$PROJECT_ROOT/src/MenuBarIcon.swift" \
     "$PROJECT_ROOT/src/KeychainHelper.swift" \
     "$PROJECT_ROOT/src/PasswordPrompt.swift"
@@ -54,6 +55,7 @@ swiftc \
     "$PROJECT_ROOT/src/BootReset.swift" \
     "$PROJECT_ROOT/src/PowerGuard.swift" \
     "$PROJECT_ROOT/src/KeepAwake.swift" \
+    "$PROJECT_ROOT/src/LidDisplay.swift" \
     "$PROJECT_ROOT/src/MenuBarIcon.swift" \
     "$PROJECT_ROOT/src/KeychainHelper.swift" \
     "$PROJECT_ROOT/src/PasswordPrompt.swift" 2>/dev/null || true

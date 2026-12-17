@@ -160,13 +160,15 @@ enum PowerGuard {
     }
 
     /// True when a laptop's lid is closed.
-    static var isLidClosed: Bool {
+    static var isLidClosed: Bool { lidClosedState ?? false }
+
+    static var lidClosedState: Bool? {
         let rootDomain = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
-        guard rootDomain != 0 else { return false }
+        guard rootDomain != 0 else { return nil }
         defer { IOObjectRelease(rootDomain) }
         let value = IORegistryEntryCreateCFProperty(rootDomain, "AppleClamshellState" as CFString,
                                                     kCFAllocatorDefault, 0)?.takeRetainedValue()
-        return (value as? Bool) ?? false
+        return value as? Bool
     }
 
     /// True when a display other than the built-in one is active, as when a closed

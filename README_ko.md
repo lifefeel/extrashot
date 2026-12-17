@@ -139,7 +139,9 @@ ExtraShot이 실행 중이면 다른 앱을 쓰다가 **Control + Option + Comma
 
 **Esc**를 누르거나 다른 앱으로 전환하면 제어창이 닫힙니다. 다른 앱이 단축키를 이미 사용 중이면 Spotlight나 Finder에서 ExtraShot을 다시 여세요.
 
-두 모드 모두 입력이 없을 때 디스플레이가 자동으로 꺼지지 않도록 합니다. Touch ID 버튼으로 직접 잠그면 화면이 꺼질 수 있으며, 잠금 자체로 모드가 해제되지는 않습니다.
+덮개가 열려 있으면 두 모드 모두 화면 자동 꺼짐을 방지합니다. Touch ID 버튼으로 직접 잠그면 화면이 꺼질 수 있으며, 잠금 자체로 모드가 해제되지는 않습니다.
+
+**Keep Awake With Lid Closed**에서 덮개를 닫으면 시스템은 계속 실행됩니다. macOS가 내장 화면을 끄지 않으면 ExtraShot이 내장 화면 밝기만 0으로 낮추고, 덮개를 다시 열거나 모드를 끝내면 이전 밝기를 복원합니다. 외부 화면의 밝기와 배치는 바꾸지 않습니다. 밝기 조절에는 macOS 비공개 기능인 DisplayServices를 사용하므로 지원되지 않는 환경에서는 화면 꺼짐 시점이 macOS 설정에 따릅니다. 밝기 0은 패널 전원 차단을 보장하지 않습니다.
 
 ### 메뉴바 아이콘
 
@@ -158,7 +160,7 @@ ExtraShot이 실행 중이면 다른 앱을 쓰다가 **Control + Option + Comma
 
 ## 🔧 동작 원리
 
-**Keep Awake**는 `PreventUserIdleDisplaySleep`, `PreventUserIdleSystemSleep` 전원 assertion(`caffeinate -di`와 같은 것)을 잡습니다. **Keep Awake With Lid Closed**는 `PreventUserIdleDisplaySleep`을 유지하고 macOS Keychain에 저장된 비밀번호로 `sudo pmset -a disablesleep 1` (차단) 또는 `0` (허용) 명령어를 실행합니다.
+**Keep Awake**는 `PreventUserIdleDisplaySleep`, `PreventUserIdleSystemSleep` 전원 assertion(`caffeinate -di`와 같은 것)을 잡습니다. **Keep Awake With Lid Closed**는 덮개가 열려 있거나 외부 화면이 연결된 동안 `PreventUserIdleDisplaySleep`을 유지하고 macOS Keychain에 저장된 비밀번호로 `sudo pmset -a disablesleep 1` (차단) 또는 `0` (허용) 명령어를 실행합니다.
 
 ```mermaid
 flowchart TB
@@ -261,6 +263,7 @@ extrashot/
 │   ├── SleepToggle.swift      # pmset 실행 및 상태 감지
 │   ├── BootReset.swift        # 부팅 시 잠자기를 되돌리는 LaunchDaemon
 │   ├── PowerGuard.swift       # 배터리·어댑터·온도 지킴이
+│   ├── LidDisplay.swift       # 내장 화면 밝기 관리
 │   ├── KeepAwake.swift        # Keep Awake 전원 assertion
 │   ├── MenuBarIcon.swift      # 메뉴바 컵 아이콘
 │   ├── KeychainHelper.swift   # Keychain Services 래퍼
