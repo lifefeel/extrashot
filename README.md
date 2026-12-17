@@ -139,7 +139,13 @@ While ExtraShot is running, press **Control + Option + Command + E** from any ap
 
 Press **Esc** or switch to another app to dismiss the panel. If the shortcut is already taken, reopen ExtraShot via Spotlight or Finder.
 
-Both modes prevent the display from sleeping due to inactivity. Locking your Mac with Touch ID can still turn off the screen without ending the awake session.
+With the lid open, both modes prevent idle display sleep. Locking your Mac with Touch ID can still turn off the screen without ending the awake session.
+
+In **Keep Awake With Lid Closed**, the Mac keeps running. With the lid closed and no external monitor, ExtraShot attaches a temporary virtual display so macOS can deactivate the built-in panel and keep a desktop available for screen sharing. Opening the lid, connecting an external monitor or ending the mode releases the virtual display. Windows may move and the screen sharing resolution may change during the transition.
+
+If macOS leaves the built-in display active, ExtraShot checks for another active screen before disabling the built-in panel. It re-enables a panel it disabled when you reopen the lid or end the mode. This feature uses the private macOS APIs `CGVirtualDisplay` and `CGSConfigureDisplayEnabled`, so behavior can vary by OS version.
+
+If the built-in panel still remains active, ExtraShot uses `DisplayServices` to lower only its brightness to zero, restoring it on reopen or mode exit. This fallback does not guarantee panel power-off. ExtraShot does not directly change external brightness or resolution.
 
 ### Menu Bar Icons
 
@@ -158,7 +164,7 @@ The icon is the app icon's cup: the more steam, the more awake.
 
 ## 🔧 How It Works
 
-**Keep Awake** holds `PreventUserIdleDisplaySleep` and `PreventUserIdleSystemSleep` power assertions (the same ones `caffeinate -di` uses). **Keep Awake With Lid Closed** keeps the display assertion and executes `sudo pmset -a disablesleep 1` (and `0` to undo) using the password stored in your macOS Keychain.
+**Keep Awake** holds `PreventUserIdleDisplaySleep` and `PreventUserIdleSystemSleep` power assertions (the same ones `caffeinate -di` uses). **Keep Awake With Lid Closed** keeps the display assertion while the lid is open or an external or virtual display is connected and executes `sudo pmset -a disablesleep 1` (and `0` to undo) using the password stored in your macOS Keychain.
 
 ```mermaid
 flowchart TB
@@ -261,6 +267,8 @@ extrashot/
 │   ├── SleepToggle.swift      # pmset execution & state detection
 │   ├── BootReset.swift        # LaunchDaemon that re-enables sleep at boot
 │   ├── PowerGuard.swift       # Battery, adapter and temperature guard
+│   ├── LidDisplay.swift       # Lid and display policy
+│   ├── VirtualDisplay.m       # Temporary virtual display
 │   ├── KeepAwake.swift        # Keep Awake power assertion
 │   ├── MenuBarIcon.swift      # Menu bar cup icons
 │   ├── KeychainHelper.swift   # Keychain Services wrapper

@@ -11,11 +11,19 @@ enum AwakeLevel: Int {
     case lidClosed = 2
 }
 
-/// Both modes prevent idle display sleep. A deliberate lock can still turn the
-/// screen off. Only the open-lid mode needs a separate idle system assertion.
+/// Only the open-lid mode needs a separate idle system assertion.
 final class KeepAwake {
     private var displayID: IOPMAssertionID?
     private var systemID: IOPMAssertionID?
+
+    private let lid: LidDisplay
+    private var monitoringLid = false
+    private var timer: Timer?
+
+    init(lid: LidDisplay = LidDisplay()) {
+        self.lid = lid
+        if lid.needsRestore { stopMonitoring() }
+    }
 
     // A display-only assertion must never turn a cleared pmset flag into .awake.
     var preventsIdleSystemSleep: Bool { systemID != nil }
@@ -34,6 +42,7 @@ final class KeepAwake {
         if systemID == nil { systemID = acquire(kIOPMAssertionTypePreventUserIdleSystemSleep) }
         guard systemID != nil else { return false }
         if displayID == nil { displayID = acquire(kIOPMAssertionTypePreventUserIdleDisplaySleep) }
+        stopMonitoring()
         guard displayID != nil else {
             deactivate()
             return false
@@ -41,21 +50,62 @@ final class KeepAwake {
         return true
     }
 
-    /// Call after pmset succeeds. Keep the display assertion across mode changes.
+    /// pmset keeps the system running independently of the display assertion.
     @discardableResult
     func activateForLidClosed() -> Bool {
-        if displayID == nil { displayID = acquire(kIOPMAssertionTypePreventUserIdleDisplaySleep) }
         if let systemID { IOPMAssertionRelease(systemID) }
         systemID = nil
-        return keepsDisplayAwake
+        monitoringLid = true
+        scheduleRefresh()
+        return refreshDisplay()
+    }
+
+    // Sample in common modes so opening the menu cannot delay restoration.
+    private func scheduleRefresh() {
+        guard timer == nil else { return }
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            self?.refreshDisplay()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    @discardableResult
+    func refreshDisplay() -> Bool {
+        guard monitoringLid else {
+            if lid.needsRestore { _ = lid.update(enabled: false) }
+            if !lid.needsRestore {
+                timer?.invalidate()
+                timer = nil
+            }
+            return true
+        }
+        if lid.update(enabled: true) ?? true {
+            if displayID == nil { displayID = acquire(kIOPMAssertionTypePreventUserIdleDisplaySleep) }
+            return keepsDisplayAwake
+        }
+        if let displayID { IOPMAssertionRelease(displayID) }
+        displayID = nil
+        return true
+    }
+
+    private func stopMonitoring() {
+        monitoringLid = false
+        lid.restore()
+        refreshDisplay()
+        if lid.needsRestore { scheduleRefresh() }
     }
 
     func deactivate() {
+        stopMonitoring()
         if let displayID { IOPMAssertionRelease(displayID) }
         if let systemID { IOPMAssertionRelease(systemID) }
         displayID = nil
         systemID = nil
     }
 
-    deinit { deactivate() }
+    deinit {
+        deactivate()
+        timer?.invalidate()
+    }
 }

@@ -20,43 +20,32 @@ cp "$PROJECT_ROOT/AppInfo.plist" "$APP_BUNDLE/Contents/Info.plist"
     cp "$PROJECT_ROOT/resources/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 echo -n "APPLEXSH" > "$APP_BUNDLE/Contents/PkgInfo"
 
-# arm64 build
-swiftc \
-    -target arm64-apple-macosx13.0 \
-    -module-name ExtraShot \
-    -framework Cocoa \
-    -framework Security \
-    -framework IOKit \
-    -o "$APP_BUNDLE/Contents/MacOS/ExtraShot-arm64" \
-    "$PROJECT_ROOT/src/AppMain.swift" \
-    "$PROJECT_ROOT/src/ControlPanel.swift" \
-    "$PROJECT_ROOT/src/AwakePolicy.swift" \
-    "$PROJECT_ROOT/src/SleepToggle.swift" \
-    "$PROJECT_ROOT/src/BootReset.swift" \
-    "$PROJECT_ROOT/src/PowerGuard.swift" \
-    "$PROJECT_ROOT/src/KeepAwake.swift" \
-    "$PROJECT_ROOT/src/MenuBarIcon.swift" \
-    "$PROJECT_ROOT/src/KeychainHelper.swift" \
-    "$PROJECT_ROOT/src/PasswordPrompt.swift"
+build_arch() {
+    local arch="$1"
+    clang -target "$arch-apple-macosx13.0" -fobjc-arc -c "$PROJECT_ROOT/src/VirtualDisplay.m" \
+        -o "$BUILD_DIR/VirtualDisplay-$arch.o" || return 1
+    swiftc -import-objc-header "$PROJECT_ROOT/src/VirtualDisplay.h" "$BUILD_DIR/VirtualDisplay-$arch.o" \
+        -target $arch-apple-macosx13.0 \
+        -module-name ExtraShot \
+        -framework Cocoa \
+        -framework Security \
+        -framework IOKit \
+        -o "$APP_BUNDLE/Contents/MacOS/ExtraShot-$arch" \
+        "$PROJECT_ROOT/src/AppMain.swift" \
+        "$PROJECT_ROOT/src/ControlPanel.swift" \
+        "$PROJECT_ROOT/src/AwakePolicy.swift" \
+        "$PROJECT_ROOT/src/SleepToggle.swift" \
+        "$PROJECT_ROOT/src/BootReset.swift" \
+        "$PROJECT_ROOT/src/PowerGuard.swift" \
+        "$PROJECT_ROOT/src/KeepAwake.swift" \
+        "$PROJECT_ROOT/src/LidDisplay.swift" \
+        "$PROJECT_ROOT/src/MenuBarIcon.swift" \
+        "$PROJECT_ROOT/src/KeychainHelper.swift" \
+        "$PROJECT_ROOT/src/PasswordPrompt.swift"
+}
 
-# x86_64 build (optional - may fail on arm64-only environments)
-swiftc \
-    -target x86_64-apple-macosx13.0 \
-    -module-name ExtraShot \
-    -framework Cocoa \
-    -framework Security \
-    -framework IOKit \
-    -o "$APP_BUNDLE/Contents/MacOS/ExtraShot-x86_64" \
-    "$PROJECT_ROOT/src/AppMain.swift" \
-    "$PROJECT_ROOT/src/ControlPanel.swift" \
-    "$PROJECT_ROOT/src/AwakePolicy.swift" \
-    "$PROJECT_ROOT/src/SleepToggle.swift" \
-    "$PROJECT_ROOT/src/BootReset.swift" \
-    "$PROJECT_ROOT/src/PowerGuard.swift" \
-    "$PROJECT_ROOT/src/KeepAwake.swift" \
-    "$PROJECT_ROOT/src/MenuBarIcon.swift" \
-    "$PROJECT_ROOT/src/KeychainHelper.swift" \
-    "$PROJECT_ROOT/src/PasswordPrompt.swift" 2>/dev/null || true
+build_arch arm64
+build_arch x86_64 || echo "Skipping optional Intel build"
 
 # Universal Binary (if x86_64 succeeded)
 if [ -f "$APP_BUNDLE/Contents/MacOS/ExtraShot-x86_64" ]; then
