@@ -178,7 +178,7 @@ enum PowerGuard {
         guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return false }
         var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
         guard CGGetActiveDisplayList(count, &displays, &count) == .success else { return false }
-        return displays.prefix(Int(count)).contains { CGDisplayIsBuiltin($0) == 0 }
+        return displays.prefix(Int(count)).contains(where: LidDisplay.isExternal)
     }
 
     /// Puts the Mac to sleep. Needed when the lid is already closed: re-enabling sleep

@@ -91,6 +91,7 @@ final class KeepAwake {
 
     private func stopMonitoring() {
         monitoringLid = false
+        lid.restore()
         refreshDisplay()
         if lid.needsRestore { scheduleRefresh() }
     }

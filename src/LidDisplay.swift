@@ -1,12 +1,15 @@
 import CoreGraphics
 import Foundation
 
-/// Leave the desktop layout and external displays entirely under macOS control.
+/// Let macOS enter closed-display mode without targeting external screens.
 struct LidDisplay {
     struct State {
         let closed: Bool
         let external: Bool
         let panel: CGDirectDisplayID?
+
+        var size: CGSize? = nil
+        var virtualOnline = false
 
         static func current() -> State? {
             guard let closed = PowerGuard.lidClosedState else { return nil }
@@ -16,12 +19,41 @@ struct LidDisplay {
             guard CGGetOnlineDisplayList(UInt32(ids.count), &ids, &count) == .success,
                   count < ids.count else { return nil }
             let online = ids.prefix(Int(count))
-            return State(closed: closed, external: online.contains { CGDisplayIsBuiltin($0) == 0 },
-                         panel: online.first { CGDisplayIsBuiltin($0) != 0 &&
-                             CGDisplayIsActive($0) != 0 && CGDisplayIsAsleep($0) == 0 })
+            let builtin = online.first { CGDisplayIsBuiltin($0) == 1 }
+            let awake = builtin.flatMap { CGDisplayIsActive($0) == 1 && CGDisplayIsAsleep($0) == 0 ? $0 : nil }
+            return State(closed: closed, external: online.contains(where: LidDisplay.isExternal),
+                         panel: awake, size: builtin.map { CGDisplayBounds($0).size },
+                         virtualOnline: online.contains(where: LidDisplay.isOwnDisplay))
         }
     }
 
+    private static func isOwnDisplay(_ id: CGDirectDisplayID) -> Bool {
+        CGDisplayVendorNumber(id) == 0x4558 && CGDisplayModelNumber(id) == 1112
+    }
+
+    static func isExternal(_ id: CGDirectDisplayID) -> Bool {
+        // macOS can supply a temporary headless display ('unkn' / 'virt') after
+        // our display disappears. Neither should suppress battery/thermal sleep.
+        CGDisplayIsBuiltin(id) == 0 && !isOwnDisplay(id) &&
+            !(CGDisplayVendorNumber(id) == 0x756e6b6e && CGDisplayModelNumber(id) == 0x76697274)
+    }
+
+    final class Session {
+        var display: NSObject?
+        var attempted = false
+        var settling = false
+        var attemptedDisable = false
+
+        func stop() {
+            display = nil
+            attempted = false
+            settling = false
+        }
+    }
+
+    let session = Session()
+    var configure: (UInt32, Bool) -> Bool = ESSetPanelEnabled
+    var create: (UInt32, UInt32) -> NSObject? = ESCreateVirtualDisplay
     var state: () -> State? = State.current
     var read: (CGDirectDisplayID) -> Float? = Backlight.read
     var write: (CGDirectDisplayID, Float) -> Bool = Backlight.write
@@ -29,27 +61,69 @@ struct LidDisplay {
 
     // A MacBook has one built-in panel. Its numeric display ID may change on reconnect.
     private let key = "ExtraShotSavedPanelBrightness"
-    var needsRestore: Bool { defaults.object(forKey: key) != nil }
+    private let panelKey = "ExtraShotDisabledPanelID"
+    private var savedBrightness: Bool { defaults.object(forKey: key) != nil }
+    private var disabledPanel: UInt32? { (defaults.object(forKey: panelKey) as? NSNumber)?.uint32Value }
+    var needsRestore: Bool { savedBrightness || disabledPanel != nil }
+
+    // Restore before removing the temporary desktop. Keep the recovery ID
+    // until macOS accepts the request, including across an unexpected exit.
+    func restore() {
+        if let id = disabledPanel {
+            guard configure(id, true) else { return }
+            defaults.removeObject(forKey: panelKey)
+        }
+        session.attemptedDisable = false
+        session.stop()
+    }
 
     /// Returns whether to hold the process-wide idle display assertion.
     func update(enabled: Bool) -> Bool? {
+        if !enabled { restore() }
         guard let screen = state() else { return nil }
         let dark = enabled && screen.closed
-        if let id = screen.panel, dark || needsRestore,
+        if !dark {
+            restore()
+        } else if screen.external {
+            session.stop()
+        } else if !session.attempted, let size = screen.size,
+                  (640...4096).contains(size.width), (480...2560).contains(size.height) {
+            // One attempt per closure. The panel can disappear from the online
+            // list immediately after creation; retain the display until reopen.
+            session.attempted = true
+            session.display = create(UInt32(size.width), UInt32(size.height))
+            session.settling = session.display != nil
+            if session.settling { return true }
+        }
+        if session.settling {
+            session.settling = false
+            return true
+        }
+
+        if dark && (screen.external || screen.virtualOnline), let id = screen.panel,
+           !session.attemptedDisable {
+            session.attemptedDisable = true
+            defaults.set(id, forKey: panelKey)
+            if configure(id, false) { return true }
+            defaults.removeObject(forKey: panelKey)
+        }
+
+        // Fallback only if the internal panel is still awake after the change.
+        if let id = screen.panel, dark || savedBrightness,
            let current = read(id), (0...1).contains(current) {
             if dark && current > 0 {
                 // Persist before writing so a restart can recover a dark panel.
-                let saved = needsRestore
+                let saved = savedBrightness
                 if !saved { defaults.set(current, forKey: key) }
                 if !write(id, 0) && !saved { defaults.removeObject(forKey: key) }
-            } else if !dark && needsRestore {
+            } else if !dark && savedBrightness {
                 // Respect a manual or macOS brightness change on reopen.
                 if current > 0 || write(id, defaults.float(forKey: key)) {
                     defaults.removeObject(forKey: key)
                 }
             }
         }
-        return !dark || screen.external
+        return !dark || screen.external || screen.virtualOnline
     }
 }
 
@@ -65,11 +139,11 @@ private enum Backlight {
 
     static func read(_ id: CGDirectDisplayID) -> Float? {
         var value: Float = 0
-        guard CGDisplayIsBuiltin(id) != 0, get?(id, &value) == 0 else { return nil }
+        guard CGDisplayIsBuiltin(id) == 1, get?(id, &value) == 0 else { return nil }
         return value
     }
 
     static func write(_ id: CGDirectDisplayID, _ value: Float) -> Bool {
-        CGDisplayIsBuiltin(id) != 0 && CGDisplayIsOnline(id) != 0 && set?(id, value) == 0
+        CGDisplayIsBuiltin(id) == 1 && CGDisplayIsOnline(id) == 1 && set?(id, value) == 0
     }
 }

@@ -34,7 +34,7 @@ enum DisplaySleepTests {
         var brightness: Float = 0.65
         var writes: [Float] = []
         var fail = false
-        let lid = LidDisplay(state: { screen }, read: { id in
+        let lid = LidDisplay(configure: { _, _ in false }, state: { screen }, read: { id in
             precondition(id == 1)
             return brightness
         }, write: { id, value in
@@ -105,6 +105,89 @@ enum DisplaySleepTests {
         let restarted = KeepAwake(lid: lid)
         precondition(brightness == 0.4 && !lid.needsRestore)
         restarted.deactivate()
+        // Never create a physical or virtual display in automated tests.
+        var attempts = 0
+        weak var owned: NSObject?
+        var allowCreation = true
+        var virtual = lid
+        virtual.create = { width, height in
+            precondition(width == 1728 && height == 1117)
+            attempts += 1
+            guard allowCreation else { return nil }
+            let display = NSObject()
+            owned = display
+            return display
+        }
+        let controller = KeepAwake(lid: virtual)
+        let laptop = State(closed: true, external: false, panel: 1,
+                           size: CGSize(width: 1728, height: 1117))
+        let remote = State(closed: true, external: false, panel: nil, virtualOnline: true)
+        let originalWrites = writes
+        screen = laptop
+        precondition(controller.activateForLidClosed())
+        precondition(owned != nil && attempts == 1)
+        screen = remote
+        controller.refreshDisplay()
+        controller.refreshDisplay()
+        verify(.lidClosed)
+        precondition(owned != nil && writes == originalWrites && attempts == 1)
+        screen = open
+        controller.refreshDisplay()
+        precondition(owned == nil && brightness == 0.4)
+        screen = laptop
+        controller.refreshDisplay()
+        precondition(owned != nil && attempts == 2)
+        screen = State(closed: true, external: true, panel: nil, virtualOnline: true)
+        controller.refreshDisplay()
+        controller.refreshDisplay()
+        precondition(owned == nil && attempts == 2)
+        screen = laptop
+        controller.refreshDisplay()
+        precondition(owned != nil)
+        screen = nil
+        controller.deactivate()
+        precondition(owned == nil && writes == originalWrites)
+        screen = laptop
+        allowCreation = false
+        precondition(controller.activateForLidClosed())
+        controller.refreshDisplay()
+        precondition(attempts == 4 && brightness == 0)
+        controller.deactivate()
+        precondition(brightness == 0.4)
+        allowCreation = true
+        var changes: [Bool] = []
+        var restoreFails = false
+        var connected = virtual
+        connected.configure = { id, enabled in
+            precondition(id == 1)
+            changes.append(enabled)
+            return !enabled || !restoreFails
+        }
+        let live = KeepAwake(lid: connected)
+        screen = laptop
+        let before = writes
+        precondition(live.activateForLidClosed())
+        screen = State(closed: true, external: false, panel: 1, virtualOnline: true)
+        live.refreshDisplay()
+        live.refreshDisplay()
+        precondition(changes == [false] && writes == before && connected.needsRestore)
+        screen = remote
+        live.refreshDisplay()
+        verify(.lidClosed)
+        screen = open
+        restoreFails = true
+        live.refreshDisplay()
+        precondition(owned != nil && connected.needsRestore)
+        restoreFails = false
+        live.refreshDisplay()
+        precondition(owned == nil && !connected.needsRestore && changes == [false, true, true])
+        screen = State(closed: true, external: true, panel: 1)
+        live.refreshDisplay()
+        precondition(owned == nil && changes.last == false)
+        screen = nil
+        live.deactivate()
+        precondition(changes.last == true && !connected.needsRestore && writes == before)
+        print("Virtual display lifecycle, panel disable/restore and fallback passed")
         print("Host display state:", LidDisplay.State.current() as Any)
         verify(.off)
     }
